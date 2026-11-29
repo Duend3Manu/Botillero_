@@ -20,6 +20,7 @@ Documento de continuidad para retomar el proyecto sin perder decisiones, arquite
 - Comandos activos en Python/Baileys:
   - `!ping`, `!menu`, `!ayuda`, `!feriados`, `!valores`, `!metro`, `!transbank`, `!random`, `!streaming`, `!tabla`, `!partidos`, `!prox`, `!horoscopo`, `!chino`, `!whois`
   - `!sismos`, `!far`, `!clima`, `!sec`, `!analiza`
+  - `!nic`, `!oferta`, `!kast`
   - `!contador`, `!actividad`, `!ticket`, `!caso`, `!ia`, `!recap`, `!cumpleaños`, `!audios` + `mp3/`
   - `!todos`, `!s`, `!toimg`, `!kick`, `!agregar`, `!ban`, detección de mensajes editados/eliminados y bienvenida grupal.
   - `!chiste`, `!noticias`, `!pat`, `!num`, `!id`, `!18`, `!navidad`, `!añonuevo`.
