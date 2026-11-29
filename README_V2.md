@@ -54,6 +54,8 @@ Con FastAPI encendido, abre en tu navegador:
 
 Ingresa tu `BOTILLERO_INTERNAL_TOKEN` arriba a la derecha y presiona **Conectar**.
 
+También puedes revisar la salud de toda la pila en `http://127.0.0.1:8000/api/v1/monitor/stack` (enviando la cabecera `X-Botillero-Token`).
+
 ---
 
 ## 4. Levantar n8n (Docker Desktop)
@@ -65,6 +67,8 @@ Ingresa tu `BOTILLERO_INTERNAL_TOKEN` arriba a la derecha y presiona **Conectar*
    docker compose up -d
    ```
 3. Entra a **http://localhost:5678** e importa la plantilla `automation/workflows/botillero_monitoreo.json`.
+
+> El `docker-compose.yml` lee el `.env` de la raíz del proyecto (una sola fuente de secretos, incluido `BOTILLERO_INTERNAL_TOKEN`), así que no necesitas mantener un `.env` aparte en `automation/`.
 
 ---
 

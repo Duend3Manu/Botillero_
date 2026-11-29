@@ -10,13 +10,15 @@ services:
       - TZ=America/Santiago
       - N8N_HOST=localhost
       - N8N_PORT=5678
+      - PORT=5678
       - N8N_PROTOCOL=http
       - WEBHOOK_URL=http://localhost:5678/
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
     extra_hosts:
       - "host.docker.internal:host-gateway"
+    # Una sola fuente de secretos: el .env de la raíz (incluye BOTILLERO_INTERNAL_TOKEN)
     env_file:
-      - .env
+      - ../.env
     volumes:
       - n8n_data:/home/node/.n8n
       - ./workflows:/home/node/workflows
