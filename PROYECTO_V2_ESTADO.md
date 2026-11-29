@@ -23,8 +23,9 @@ Documento de continuidad para retomar el proyecto sin perder decisiones, arquite
   - `!contador`, `!ticket`, `!caso`, `!ia`, `!recap`, `!cumpleaños`, `!audios` + `mp3/`
   - `!todos`, `!s`, `!toimg`, `!kick`, `!agregar`, `!ban`, detección de mensajes editados/eliminados y bienvenida grupal.
   - `!chiste`, `!noticias`, `!pat`, `!num`, `!id`, `!18`, `!navidad`, `!añonuevo`.
+  - `!liga`, `!cliga`, `!tclasi`, `!clasi` (fútbol: Copa de la Liga y Clasificatorias Sudamericanas).
 - Motor de tareas (`/api/v1/tasks/run/{task_name}`, `/api/v1/tasks/due`) + anti-spam de alertas (30 min en `incidents`).
-- **Pruebas:** `36/36` tests `pytest` en `brain/tests/` y `npm run check` en `bridge-wa/` pasando.
+- **Pruebas:** `40/40` tests `pytest` en `brain/tests/` y `npm run check` en `bridge-wa/` pasando.
 - **Guía operativa:** [README_V2.md](README_V2.md) y [start-v2-dev.ps1](scripts/start-v2-dev.ps1).
 
 ---
@@ -50,6 +51,6 @@ Documento de continuidad para retomar el proyecto sin perder decisiones, arquite
 3. **Automatización n8n:**
    - Instalar **Docker Desktop** en Windows.
    - Ejecutar `cd automation; docker compose up -d` e importar `automation/workflows/botillero_monitoreo.json`.
-4. **Opcionales futuros:**
-   - Comandos de fútbol faltantes (`!liga`, `!cliga`, `!tclasi`, `!clasi` — sus scripts `.py` no existían en v1).
-   - Comandos menores no migrados aún (`!pat`, `!num`, `!noticias`, `!oferta`, `!nic`, `!chiste`, `!kast`, `!id`).
+4. **Opcionales futuros:** ✅ completados
+   - Comandos de fútbol (`!liga`, `!cliga`, `!tclasi`, `!clasi`): implementados con ESPN (clasificatorias) y campeonatochileno.cl (Copa de la Liga).
+   - Comandos menores (`!pat`, `!num`, `!noticias`, `!oferta`, `!nic`, `!chiste`, `!kast`, `!id`): ya estaban migrados en el cerebro Python.
