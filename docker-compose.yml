@@ -41,6 +41,8 @@ services:
       - "127.0.0.1:3001:3001"
     volumes:
       - ./bridge-wa/auth_info:/app/bridge-wa/auth_info
+      - ./mp3:/app/mp3
+      - ./signos:/app/signos
     depends_on:
       - brain
     networks:
