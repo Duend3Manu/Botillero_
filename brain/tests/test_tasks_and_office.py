@@ -104,3 +104,24 @@ async def test_scheduler_execute_task_unknown() -> None:
 
     assert result["status"] == "error"
     assert "desconocida" in result["error"]
+
+
+def test_scripts_health_summary() -> None:
+    import asyncio
+
+    from app.services import scripts_health_service
+
+    async def fake_run(script_name, args=None, timeout_seconds=20):
+        if script_name == "table.py":
+            return ScriptResult(code=0, stdout="Tabla OK", stderr="", duration_ms=5)
+        return ScriptResult(code=1, stdout="", stderr="error", duration_ms=5)
+
+    async def scenario():
+        with patch("app.services.script_runner.run_script", new=fake_run):
+            return await scripts_health_service.check_scripts()
+
+    result = asyncio.run(scenario())
+
+    assert result["results"]["tabla"]["ok"] is True
+    assert result["results"]["metro"]["ok"] is False
+    assert result["failed"] >= 1

@@ -68,3 +68,16 @@ async def stack_health() -> ApiResponse:
 
     ok = all(item.get("ok") for item in result.values())
     return ApiResponse(ok=ok, data=result)
+
+
+@router.get(
+    "/scripts",
+    response_model=ApiResponse,
+    dependencies=[Depends(verify_internal_token)],
+)
+async def scripts_health() -> ApiResponse:
+    """Ejecuta los scripts de scraping y reporta cuáles responden OK."""
+    from app.services import scripts_health_service
+
+    data = await scripts_health_service.check_scripts()
+    return ApiResponse(ok=data["failed"] == 0, data=data)
