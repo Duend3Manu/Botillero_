@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main, v2-arquitectura]
+  pull_request:
+
+jobs:
+  brain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Instalar dependencias del cerebro
+        run: |
+          python -m pip install --upgrade pip
+          pip install fastapi "uvicorn[standard]" pydantic-settings httpx pytest tzdata
+      - name: Pruebas del cerebro
+        run: cd brain && python -m pytest -q
+
+  bridge:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bridge-wa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Verificar sintaxis
+        run: npm run check
