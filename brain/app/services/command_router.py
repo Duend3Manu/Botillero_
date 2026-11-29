@@ -31,6 +31,9 @@ COMMAND_IN_PHRASE_RE = re.compile(r"(?:^|\s)(!)([a-zA-Z0-9_áéíóúñÁÉÍÓ�
 ALIASES: Dict[str, str] = {
     "ligatabla": "tabla",
     "ligapartidos": "prox",
+    "selecciontabla": "tclasi",
+    "seleccionpartidos": "clasi",
+    "grupos": "cliga",
     "net": "whois",
     "dato": "random",
     "curiosidad": "random",
@@ -62,6 +65,10 @@ SIMPLE_SCRIPT_MAP: Dict[str, Tuple[str, List[str]]] = {
     "tabla": ("table.py", []),
     "partidos": ("partidos.py", []),
     "prox": ("redgol_partidos.py", []),
+    "tclasi": ("tclasi.py", []),
+    "clasi": ("clasi.py", []),
+    "cliga": ("cliga.py", []),
+    "liga": ("liga.py", []),
 }
 
 
@@ -170,7 +177,7 @@ async def route_command(text: str, chat_id: str = "") -> Optional[str]:
             "🤖 *BOTILLERO 2.0 — COMANDOS ACTIVOS EN CEREBRO PYTHON*\n\n"
             "⚙️ `!ping`, `!clima [ciudad]`, `!sismos`, `!far <comuna>`, `!feriados`, `!valores`, `!metro`, `!transbank`\n"
             "🔎 `!whois <dominio>`, `!random`, `!streaming`, `!caso [texto]`\n"
-            "⚽ `!tabla`, `!partidos`, `!prox`\n"
+            "⚽ `!tabla`, `!partidos`, `!prox`, `!liga`, `!cliga`, `!clasi`, `!tclasi`\n"
             "🔮 `!horoscopo <signo>`, `!chino <signo>`\n"
             "📋 `!contador`, `!ticket [texto]`"
         )

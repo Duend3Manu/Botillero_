@@ -11,6 +11,9 @@ def test_parse_command_handles_aliases_and_phrases() -> None:
     assert parse_command("/whois google.cl") == ("whois", "google.cl")
     assert parse_command("oe revisa el !metro ahora")[0] == "metro"
     assert parse_command("hola sin comando") is None
+    assert parse_command("!selecciontabla") == ("tclasi", "")
+    assert parse_command("!seleccionpartidos") == ("clasi", "")
+    assert parse_command("!grupos") == ("cliga", "")
 
 
 @pytest.mark.anyio
@@ -29,3 +32,21 @@ async def test_route_command_executes_mapped_script() -> None:
         reply = await route_command("!metro")
         assert reply == "🚇 Metro operativo"
         mock_run.assert_awaited_once_with("metro.py", [])
+
+
+@pytest.mark.anyio
+async def test_route_command_dispatches_football_scripts() -> None:
+    mapping = {
+        "!tclasi": ("tclasi.py", "🏆 *Clasificatorias Sudamericanas*"),
+        "!clasi": ("clasi.py", "🇨🇱 *Próximos Partidos*"),
+        "!cliga": ("cliga.py", "🏆 *Grupos Copa de la Liga*"),
+        "!liga": ("liga.py", "🏆 *Copa de la Liga*"),
+    }
+    for text, (script_name, sample) in mapping.items():
+        fake_result = ScriptResult(code=0, stdout=sample, stderr="", duration_ms=50)
+        with patch(
+            "app.services.script_runner.run_script", new=AsyncMock(return_value=fake_result)
+        ) as mock_run:
+            reply = await route_command(text)
+            assert reply == sample
+            mock_run.assert_awaited_once_with(script_name, [])
