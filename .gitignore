@@ -44,3 +44,4 @@ bridge-wa/node_modules/
 bridge-wa/auth_info/
 brain/__pycache__/
 brain/.pytest_cache/
+automation/.env
