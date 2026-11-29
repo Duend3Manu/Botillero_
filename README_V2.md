@@ -74,6 +74,23 @@ También puedes revisar la salud de toda la pila en `http://127.0.0.1:8000/api/v
 
 ---
 
+## 4b. Pila completa con Docker (opcional)
+
+Para levantar TODA la pila (cerebro + puente + n8n) en contenedores:
+
+```powershell
+cd c:\bots\botillero
+docker compose up -d --build
+# El QR de WhatsApp aparece en los logs del puente:
+docker compose logs -f bridge
+```
+
+- Cerebro: `http://127.0.0.1:8000` · Puente: `3001` · n8n: `5678` · Oficina: `http://127.0.0.1:8000/office/`.
+- Se montan como volúmenes: `messages.db`, `backups/`, `mp3/`, `signos/`, `chistes/`, `config/`, `src/data/` y la sesión de WhatsApp (`bridge-wa/auth_info/`).
+- Para apagar: `docker compose down`.
+
+---
+
 ## 5. Pruebas automatizadas y respaldo
 
 - **Ejecutar pruebas de Python:**
