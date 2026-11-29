@@ -9,7 +9,7 @@ from datetime import datetime
 if sys.stdout.encoding != 'utf-8':
     sys.stdout.reconfigure(encoding='utf-8')
 
-CONFIG_PATH = os.path.join(os.path.dirname(__file__), '..', '..', 'config', 'liga_week.json')
+CONFIG_PATH = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'config', 'liga_week.json')
 BASE_URL = 'https://redgol.cl/resultados/futbol/competencias/liga-de-primera/c8b5e107-50d8-445c-99b0-57c3b5989ec1/calendario?stage_id=af2d629a-8fa1-465d-8430-c946e715e373&week={}'
 
 def fix_encoding(text):
