@@ -65,11 +65,11 @@ async def run_script(
     args: Optional[List[str]] = None,
     timeout_seconds: int = 30,
 ) -> ScriptResult:
-    """Ejecuta un script de scripts/python/ usando el .venv actual con límite de concurrencia."""
+    """Ejecuta un script de brain/scripts/python/ usando el .venv actual con límite de concurrencia."""
     if not ALLOWED_SCRIPT_RE.match(script_name):
         raise ValueError(f"Nombre de script inválido: {script_name}")
 
-    script_path = Path(PROJECT_ROOT) / "scripts" / "python" / script_name
+    script_path = Path(__file__).resolve().parents[2] / "scripts" / "python" / script_name
     if not script_path.exists():
         raise FileNotFoundError(f"No existe el script: {script_name}")
 

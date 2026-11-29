@@ -25,7 +25,7 @@ NASA_API_KEY = os.getenv('NASA_API_KEY', 'DEMO_KEY')
 REQUEST_TIMEOUT = 10  # segundos
 
 # Resolver path dinámico del JSON
-SCRIPT_DIR = Path(__file__).parent.parent.parent
+SCRIPT_DIR = Path(__file__).parent.parent.parent.parent
 GEEK_TERMS_PATH = SCRIPT_DIR / 'src' / 'data' / 'terminos_geek.json'
 
 # Cache y reintentos

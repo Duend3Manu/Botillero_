@@ -11,7 +11,7 @@ sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 
 # Ruta de la carpeta de signos
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-SIGNOS_DIR = os.path.join(SCRIPT_DIR, '..', '..', 'signos')
+SIGNOS_DIR = os.path.join(SCRIPT_DIR, '..', '..', '..', 'signos')
 
 emojis_signos_chinos = {
     "rata": "🐀", "buey": "🐂", "tigre": "🐅", "conejo": "🐇", "dragon": "🐉",
