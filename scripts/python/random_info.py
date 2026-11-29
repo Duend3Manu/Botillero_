@@ -7,7 +7,10 @@ import io
 import json
 import os
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:  # Playwright es opcional (solo para la cartelera de cine)
+    sync_playwright = None
 from bs4 import BeautifulSoup
 
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
@@ -163,6 +166,9 @@ def get_cartelera_cine():
     cached = read_cartelera_cache()
     if cached:
         return cached
+
+    if sync_playwright is None:
+        return None
 
     try:
         content = None
