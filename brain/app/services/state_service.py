@@ -55,6 +55,45 @@ def get_group_ranking(group_id: str, limit: int = 10, db_path: Optional[Path] = 
     return "\n".join(lines)
 
 
+def get_last_activity(group_id: str, target: str, db_path: Optional[Path] = None) -> str:
+    """Devuelve la última actividad de un usuario del grupo (por nombre o número)."""
+    init_db(db_path)
+    query = (target or "").strip()
+    if not query:
+        return "ℹ️ Indica un usuario. Ej: `!actividad nombre` o `!actividad 56912345678`"
+
+    digits = "".join(ch for ch in query if ch.isdigit())
+    with db_session(db_path) as conn:
+        rows = []
+        if digits:
+            rows = conn.execute(
+                "SELECT name, last_seen FROM message_counters WHERE group_id = ? AND user_id LIKE ? ORDER BY last_seen DESC LIMIT 1",
+                (group_id, f"%{digits}%"),
+            ).fetchall()
+        if not rows:
+            rows = conn.execute(
+                "SELECT name, last_seen FROM message_counters WHERE group_id = ? AND name LIKE ? ORDER BY last_seen DESC LIMIT 1",
+                (group_id, f"%{query}%"),
+            ).fetchall()
+
+    if not rows:
+        return f"👀 No tengo registro de *{query}* en este grupo."
+
+    row = rows[0]
+    elapsed_ms = max(0, int(time.time() * 1000) - int(row["last_seen"]))
+    seconds = elapsed_ms // 1000
+    if seconds < 60:
+        return f"👀 *{row['name']}* estuvo activo hace {seconds} seg."
+    minutes = seconds // 60
+    if minutes < 60:
+        return f"👀 *{row['name']}* estuvo activo hace {minutes} min."
+    hours = minutes // 60
+    if hours < 24:
+        return f"👀 *{row['name']}* estuvo activo hace {hours} h {minutes % 60} min."
+    days = hours // 24
+    return f"👀 *{row['name']}* estuvo activo hace {days} días 👻"
+
+
 def handle_ticket_command(args: str, db_path: Optional[Path] = None) -> str:
     """Gestiona !ticket (listar, agregar o resolver)."""
     init_db(db_path)
