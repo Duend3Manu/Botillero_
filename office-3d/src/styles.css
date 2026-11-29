@@ -189,6 +189,40 @@ button:hover { background: #1d4ed8; }
 
 .task-text { color: var(--muted); margin-top: 3px; word-break: break-word; }
 
+.speech-bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: 170px;
+  padding: 5px 9px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 1.25;
+  color: var(--text);
+  text-align: center;
+  pointer-events: none;
+  z-index: 5;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  transition: opacity 0.2s;
+  white-space: normal;
+}
+.speech-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: rgba(15, 23, 42, 0.92);
+}
+.speech-bubble[data-status="working"] { border-color: var(--working); }
+.speech-bubble[data-status="error"] { border-color: var(--error); }
+.speech-bubble[data-status="waiting_approval"] { border-color: var(--waiting); }
+
+.hud-top, .legend, .tooltip { z-index: 10; }
+
 @media (max-width: 900px) {
   #app { grid-template-columns: 1fr; grid-template-rows: 55vh 1fr; }
   #dashboard { border-left: none; border-top: 1px solid var(--border); }
