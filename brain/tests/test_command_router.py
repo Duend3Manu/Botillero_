@@ -82,3 +82,20 @@ async def test_route_command_menu_and_ayuda() -> None:
 async def test_route_command_actividad_requires_group() -> None:
     reply = await route_command("!actividad Manu")
     assert "solo funciona en grupos" in reply
+
+
+@pytest.mark.anyio
+async def test_route_command_actividad_uses_mention(tmp_path, monkeypatch) -> None:
+    from app.config import settings
+    from app.services import state_service
+
+    db_file = tmp_path / "act.db"
+    monkeypatch.setattr(settings, "db_path", db_file)
+    state_service.record_group_message(
+        "123@g.us", "56911111111@s.whatsapp.net", "Manu", db_path=db_file
+    )
+
+    reply = await route_command(
+        "!actividad", chat_id="123@g.us", mentioned_ids=["56911111111@s.whatsapp.net"]
+    )
+    assert "Manu" in reply

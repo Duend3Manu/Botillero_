@@ -8,7 +8,9 @@ from fastapi.testclient import TestClient
 from app.config import settings
 from app.db.database import init_db
 from app.main import app
+from app.services import scheduler_service
 from app.services.monitor_service import register_incident_and_check_alert, run_sqlite_backup
+from app.services.script_runner import ScriptResult
 
 client = TestClient(app)
 HEADERS = {"X-Botillero-Token": settings.internal_token}
@@ -84,3 +86,21 @@ async def test_stack_health_aggregates_services(tmp_path: Path, monkeypatch) -> 
     assert data["brain"]["ok"] is True
     assert data["bridge"]["ok"] is True
     assert data["n8n"]["ok"] is True
+
+
+@pytest.mark.anyio
+async def test_scheduler_execute_task_metro_ok() -> None:
+    fake = ScriptResult(code=0, stdout="Metro operativo", stderr="", duration_ms=5)
+    with patch("app.services.script_runner.run_script", new=AsyncMock(return_value=fake)):
+        result = await scheduler_service.execute_task("metro_check")
+
+    assert result["status"] == "ok"
+    assert result["summary"] == "Metro operativo"
+
+
+@pytest.mark.anyio
+async def test_scheduler_execute_task_unknown() -> None:
+    result = await scheduler_service.execute_task("noexiste")
+
+    assert result["status"] == "error"
+    assert "desconocida" in result["error"]

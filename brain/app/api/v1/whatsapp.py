@@ -1,6 +1,6 @@
 """Endpoint de recepción de eventos desde el puente WhatsApp (Baileys)."""
 
-from typing import Optional
+from typing import List, Optional
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from app.core.schemas import ApiResponse
@@ -28,6 +28,7 @@ class WhatsAppEvent(BaseModel):
     text: str = ""
     is_group: bool = False
     has_media: bool = False
+    mentioned_ids: List[str] = []
 
 
 @router.post(
@@ -48,6 +49,7 @@ async def receive_whatsapp_event(event: WhatsAppEvent) -> ApiResponse:
                 event.text,
                 chat_id=event.chat_id,
                 sender_id=event.sender_id,
+                mentioned_ids=event.mentioned_ids,
             )
             if result:
                 return ApiResponse(

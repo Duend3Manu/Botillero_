@@ -9,6 +9,7 @@ import time
 from typing import List, Optional
 from app.config import PROJECT_ROOT
 from app.db.database import db_session, init_db
+from app.services.monitor_service import set_agent_state
 
 ALLOWED_SCRIPT_RE = re.compile(r"^[a-zA-Z0-9_.-]+\.py$")
 _SEMAPHORE = asyncio.Semaphore(2)
@@ -54,6 +55,9 @@ def _record_job_run(
                 """,
                 (error_key, error_message[:500], finished_at, finished_at),
             )
+
+    # La oficina 3D muestra el agente Dev con la última ejecución de scripts.
+    set_agent_state("dev", "idle" if status == "ok" else "error", f"{job_name} → {status}")
 
 
 async def run_script(
