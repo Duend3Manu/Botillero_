@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BoTillero 2.0 — Oficina Virtual 3D</title>
+  <link rel="stylesheet" href="/office/src/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <main id="viewport-wrap">
+      <canvas id="office-canvas"></canvas>
+      <div class="hud-top">
+        <div class="brand">
+          <span class="dot" id="conn-dot"></span>
+          <strong>BoTillero 2.0</strong>
+          <span class="subtitle">Oficina Virtual de Agentes</span>
+        </div>
+        <div class="token-bar">
+          <input type="password" id="token-input" placeholder="X-Botillero-Token" />
+          <button id="save-token-btn">Conectar</button>
+          <button id="refresh-btn" title="Actualizar ahora">↻</button>
+        </div>
+      </div>
+      <div class="legend">
+        <span><i class="swatch idle"></i> En espera</span>
+        <span><i class="swatch working"></i> Trabajando</span>
+        <span><i class="swatch waiting_approval"></i> Aprobación</span>
+        <span><i class="swatch error"></i> Error</span>
+      </div>
+      <div id="agent-tooltip" class="tooltip hidden"></div>
+    </main>
+
+    <aside id="dashboard">
+      <section class="kpis">
+        <div class="kpi"><span id="kpi-active">0</span><small>Activos</small></div>
+        <div class="kpi"><span id="kpi-pending">0</span><small>Pendientes</small></div>
+        <div class="kpi"><span id="kpi-done">0</span><small>Resueltos</small></div>
+        <div class="kpi alert"><span id="kpi-errors">0</span><small>Incidentes</small></div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <h2>Agentes</h2>
+          <button id="run-backup-btn" class="mini-btn">▶ Backup</button>
+        </div>
+        <ul id="agents-list" class="list"></ul>
+      </section>
+
+      <section class="panel">
+        <h2>Incidentes abiertos</h2>
+        <ul id="incidents-list" class="list"></ul>
+      </section>
+
+      <section class="panel">
+        <h2>Actividad reciente</h2>
+        <ul id="events-list" class="list compact"></ul>
+      </section>
+    </aside>
+  </div>
+
+  <script type="module" src="/office/src/office3d.js"></script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+"""Punto de entrada de FastAPI para BoTillero 2.0."""
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
+from app.api.v1.monitor import router as monitor_router
+from app.api.v1.office import router as office_router
+from app.api.v1.tasks import router as tasks_router
+from app.api.v1.whatsapp import router as whatsapp_router
+from app.config import PROJECT_ROOT, settings
+from app.core.schemas import ApiResponse
+
+app = FastAPI(
+    title="BoTillero 2.0 Brain API",
+    version=settings.api_version,
+)
+
+
+@app.exception_handler(HTTPException)
+async def http_exception_handler(_request: Request, exc: HTTPException) -> JSONResponse:
+    """Garantiza respuestas de error consistentes con ApiResponse."""
+    return JSONResponse(
+        status_code=exc.status_code,
+        content=ApiResponse(ok=False, data=None, error=str(exc.detail)).model_dump(),
+    )
+
+
+@app.get("/health", response_model=ApiResponse)
+def liveness() -> ApiResponse:
+    """Sonda simple de disponibilidad local."""
+    return ApiResponse(ok=True, data={"status": "up", "version": settings.api_version})
+
+
+app.include_router(monitor_router, prefix="/api/v1")
+app.include_router(whatsapp_router, prefix="/api/v1")
+app.include_router(tasks_router, prefix="/api/v1")
+app.include_router(office_router, prefix="/api/v1")
+
+office_dir = PROJECT_ROOT / "office-3d"
+if office_dir.exists():
+    app.mount("/office", StaticFiles(directory=str(office_dir), html=True), name="office")

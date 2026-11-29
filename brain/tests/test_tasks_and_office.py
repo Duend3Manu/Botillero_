@@ -1,0 +1,56 @@
+"""Pruebas de tareas programadas, incidentes anti-spam y Oficina Virtual 3D."""
+
+from pathlib import Path
+from fastapi.testclient import TestClient
+from app.config import settings
+from app.db.database import init_db
+from app.main import app
+from app.services.monitor_service import register_incident_and_check_alert, run_sqlite_backup
+
+client = TestClient(app)
+HEADERS = {"X-Botillero-Token": settings.internal_token}
+
+
+def test_incident_anti_spam_suppresses_repeated_alerts(tmp_path: Path) -> None:
+    db_file = tmp_path / "incidents.db"
+    first = register_incident_and_check_alert("scheduler", "task:metro_check", "Timeout", db_path=db_file)
+    second = register_incident_and_check_alert("scheduler", "task:metro_check", "Timeout", db_path=db_file)
+    assert first is True
+    assert second is False
+
+
+def test_sqlite_backup_and_pruning(tmp_path: Path) -> None:
+    db_file = tmp_path / "source.db"
+    backups_dir = tmp_path / "backups"
+    init_db(db_file)
+
+    created = run_sqlite_backup(db_path=db_file, backups_dir=backups_dir, max_backups=2)
+    assert created.exists()
+
+
+def test_office_state_and_incident_resolution(tmp_path: Path, monkeypatch) -> None:
+    db_file = tmp_path / "office.db"
+    monkeypatch.setattr(settings, "db_path", db_file)
+    init_db(db_file)
+
+    register_incident_and_check_alert("script_runner", "script:test.py", "Fallo X", db_path=db_file)
+
+    resp = client.get("/api/v1/office/state", headers=HEADERS)
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data["summary"]["total_agents"] == 6
+    assert data["summary"]["open_incidents"] == 1
+
+    resolve_resp = client.post("/api/v1/office/incidents/1/resolve", headers=HEADERS)
+    assert resolve_resp.status_code == 200
+    assert resolve_resp.json()["data"]["status"] == "resolved"
+
+    after_resp = client.get("/api/v1/office/state", headers=HEADERS)
+    assert after_resp.json()["data"]["summary"]["open_incidents"] == 0
+
+
+def test_office_3d_static_frontend_is_served() -> None:
+    resp = client.get("/office/")
+    assert resp.status_code == 200
+    assert "BoTillero 2.0" in resp.text
+    assert "office3d.js" in resp.text

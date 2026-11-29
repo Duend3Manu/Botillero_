@@ -38,3 +38,9 @@ logs/
 backups/
 bot.log
 bot.log.old
+
+# BoTillero 2.0
+bridge-wa/node_modules/
+bridge-wa/auth_info/
+brain/__pycache__/
+brain/.pytest_cache/
