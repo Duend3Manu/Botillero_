@@ -2,7 +2,7 @@
 
 from unittest.mock import AsyncMock, patch
 import pytest
-from app.services.command_router import parse_command, route_command
+from app.services.command_router import build_menu, command_help, parse_command, route_command
 from app.services.script_runner import ScriptResult
 
 
@@ -50,3 +50,35 @@ async def test_route_command_dispatches_football_scripts() -> None:
             reply = await route_command(text)
             assert reply == sample
             mock_run.assert_awaited_once_with(script_name, [])
+
+
+def test_menu_lists_all_categories() -> None:
+    menu = build_menu()
+    for section in ["SERVICIOS", "INFORMACIÓN", "FÚTBOL", "ENTRETENIMIENTO", "GRUPO Y ESTADO"]:
+        assert section in menu
+    for cmd in ["!tclasi", "!liga", "!actividad", "!ayuda"]:
+        assert cmd in menu
+
+
+def test_command_help_returns_description() -> None:
+    assert "Tabla de clasificatorias" in command_help("tclasi")
+    assert command_help("comando-inexistente") is None
+
+
+@pytest.mark.anyio
+async def test_route_command_menu_and_ayuda() -> None:
+    menu = await route_command("!menu")
+    assert "COMANDOS ACTIVOS" in menu
+    assert "!actividad" in menu
+
+    help_reply = await route_command("!ayuda tclasi")
+    assert "Tabla de clasificatorias" in help_reply
+
+    unknown = await route_command("!ayuda noexiste")
+    assert "No encontré" in unknown
+
+
+@pytest.mark.anyio
+async def test_route_command_actividad_requires_group() -> None:
+    reply = await route_command("!actividad Manu")
+    assert "solo funciona en grupos" in reply
