@@ -18,14 +18,14 @@ Documento de continuidad para retomar el proyecto sin perder decisiones, arquite
 - Respaldo previo de `messages.db` en `backups/`.
 - Migración real de `ticket.json` (1), `casos.json` (97) y `message_counters.json` (63) a `messages.db` (`brain/app/db/migrate_legacy.py`).
 - Comandos activos en Python/Baileys:
-  - `!ping`, `!menu`, `!feriados`, `!valores`, `!metro`, `!transbank`, `!random`, `!streaming`, `!tabla`, `!partidos`, `!prox`, `!horoscopo`, `!chino`, `!whois`
+  - `!ping`, `!menu`, `!ayuda`, `!feriados`, `!valores`, `!metro`, `!transbank`, `!random`, `!streaming`, `!tabla`, `!partidos`, `!prox`, `!horoscopo`, `!chino`, `!whois`
   - `!sismos`, `!far`, `!clima`, `!sec`, `!analiza`
-  - `!contador`, `!ticket`, `!caso`, `!ia`, `!recap`, `!cumpleaños`, `!audios` + `mp3/`
+  - `!contador`, `!actividad`, `!ticket`, `!caso`, `!ia`, `!recap`, `!cumpleaños`, `!audios` + `mp3/`
   - `!todos`, `!s`, `!toimg`, `!kick`, `!agregar`, `!ban`, detección de mensajes editados/eliminados y bienvenida grupal.
   - `!chiste`, `!noticias`, `!pat`, `!num`, `!id`, `!18`, `!navidad`, `!añonuevo`.
   - `!liga`, `!cliga`, `!tclasi`, `!clasi` (fútbol: Copa de la Liga y Clasificatorias Sudamericanas).
 - Motor de tareas (`/api/v1/tasks/run/{task_name}`, `/api/v1/tasks/due`) + anti-spam de alertas (30 min en `incidents`).
-- **Pruebas:** `40/40` tests `pytest` en `brain/tests/` y `npm run check` en `bridge-wa/` pasando.
+- **Pruebas:** `47/47` tests `pytest` en `brain/tests/` y `npm run check` en `bridge-wa/` pasando.
 - **Guía operativa:** [README_V2.md](README_V2.md) y [start-v2-dev.ps1](scripts/start-v2-dev.ps1).
 
 ---
