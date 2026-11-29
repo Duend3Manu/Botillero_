@@ -1,6 +1,8 @@
 """Endpoints de monitoreo y salud del sistema."""
 
 import sqlite3
+
+import httpx
 from fastapi import APIRouter, Depends
 from app.config import settings
 from app.core.schemas import ApiResponse
@@ -36,3 +38,33 @@ def monitor_health() -> ApiResponse:
             "sqlite": _check_sqlite(),
         },
     )
+
+
+@router.get(
+    "/stack",
+    response_model=ApiResponse,
+    dependencies=[Depends(verify_internal_token)],
+)
+async def stack_health() -> ApiResponse:
+    """Estado agregado de la pila: cerebro, puente WhatsApp y n8n."""
+    sqlite_status = _check_sqlite()
+    result = {"brain": {"ok": sqlite_status.get("connected", False), "sqlite": sqlite_status}}
+
+    async with httpx.AsyncClient(timeout=3.0) as client:
+        try:
+            bridge = await client.get(f"{settings.bridge_url}/health")
+            result["bridge"] = {
+                "ok": bridge.status_code == 200,
+                "detail": bridge.json() if bridge.status_code == 200 else None,
+            }
+        except Exception:
+            result["bridge"] = {"ok": False, "detail": None}
+
+        try:
+            n8n = await client.get(f"{settings.n8n_url}/healthz")
+            result["n8n"] = {"ok": n8n.status_code == 200}
+        except Exception:
+            result["n8n"] = {"ok": False}
+
+    ok = all(item.get("ok") for item in result.values())
+    return ApiResponse(ok=ok, data=result)

@@ -1,6 +1,9 @@
 """Pruebas de tareas programadas, incidentes anti-spam y Oficina Virtual 3D."""
 
 from pathlib import Path
+from unittest.mock import AsyncMock, MagicMock, patch
+
+import pytest
 from fastapi.testclient import TestClient
 from app.config import settings
 from app.db.database import init_db
@@ -54,3 +57,30 @@ def test_office_3d_static_frontend_is_served() -> None:
     assert resp.status_code == 200
     assert "BoTillero 2.0" in resp.text
     assert "office3d.js" in resp.text
+
+
+@pytest.mark.anyio
+async def test_stack_health_aggregates_services(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "db_path", tmp_path / "stack.db")
+    init_db(tmp_path / "stack.db")
+
+    bridge_resp = MagicMock()
+    bridge_resp.status_code = 200
+    bridge_resp.json.return_value = {"ok": True, "connected": True}
+
+    n8n_resp = MagicMock()
+    n8n_resp.status_code = 200
+
+    mock_get = AsyncMock()
+    mock_get.side_effect = [bridge_resp, n8n_resp]
+    mock_client = AsyncMock()
+    mock_client.__aenter__.return_value.get = mock_get
+
+    with patch("httpx.AsyncClient", return_value=mock_client):
+        resp = client.get("/api/v1/monitor/stack", headers=HEADERS)
+
+    assert resp.status_code == 200
+    data = resp.json()["data"]
+    assert data["brain"]["ok"] is True
+    assert data["bridge"]["ok"] is True
+    assert data["n8n"]["ok"] is True
