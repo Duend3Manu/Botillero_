@@ -8,178 +8,328 @@ const STATUS_COLORS = {
   error: 0xef4444,
 };
 
-const AGENT_POSITIONS = {
-  director: [-4.5, 0, -4.0],
-  dev: [4.5, 0, -4.0],
-  monitor: [-4.5, 0, 0.2],
-  projects: [4.5, 0, 0.2],
-  automation: [-4.5, 0, 4.2],
-  supervisor: [4.5, 0, 4.2],
+// Orden y estilo de los agentes (BoTillero es el Director General)
+const AGENTS = [
+  { id: "director", name: "BoTillero", role: "Director General", color: 0xf59e0b, pos: [0, 0, -4.6], director: true },
+  { id: "dev", name: "Agente Desarrollador", role: "Dev", color: 0x10b981, pos: [4.8, 0, -3.8] },
+  { id: "monitor", name: "Agente de Monitoreo", role: "Monitor", color: 0x06b6d4, pos: [4.8, 0, 0] },
+  { id: "projects", name: "Agente de Proyectos", role: "Projects", color: 0x8b5cf6, pos: [4.8, 0, 3.8] },
+  { id: "automation", name: "Agente de Automatización", role: "Automation", color: 0xec4899, pos: [-4.8, 0, 3.8] },
+  { id: "supervisor", name: "Agente Supervisor", role: "Supervisor", color: 0xef4444, pos: [-4.8, 0, 0] },
+];
+
+const CHATTER = {
+  director: ["¿Todo en orden?", "Revisando el tablero...", "Buen trabajo equipo.", "Apunten eso.", "¿Y mi café?"],
+  dev: ["Compilando...", "Ese bug no era mío 😅", "git push --force 😈", "Probando scripts...", "¿Vieron el log?"],
+  monitor: ["Vigilando servicios...", "Todo verde ✅", "Ping... pong.", "Sin incidentes.", "Revisando alertas..."],
+  projects: ["Tablero al día.", "Ajustando el plan.", "¿Prioridad alta?", "Enfocando tareas..."],
+  automation: ["Esperando a n8n...", "Workflow listo.", "Cron a las 03:00.", "Disparando tareas..."],
+  supervisor: ["Revisando reportes.", "Hmm, interesante.", "Aprobado ✅", "Falta revisar esto."],
 };
 
+const viewportWrap = document.getElementById("viewport-wrap");
 const canvas = document.getElementById("office-canvas");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
 
 const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x0b101c, 18, 34);
 
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-camera.position.set(13, 12, 13);
+camera.position.set(13, 13, 14);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.target.set(0, 0.5, 0);
+controls.target.set(0, 0.6, 0);
 controls.maxPolarAngle = Math.PI / 2.2;
+controls.minDistance = 8;
+controls.maxDistance = 30;
 
 // Iluminación
-scene.add(new THREE.AmbientLight(0xdbeafe, 0.65));
-const dirLight = new THREE.DirectionalLight(0xffffff, 1.1);
+scene.add(new THREE.AmbientLight(0xdbeafe, 0.6));
+const dirLight = new THREE.DirectionalLight(0xffffff, 1.15);
 dirLight.position.set(10, 18, 10);
 dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(1024, 1024);
 scene.add(dirLight);
+const rimLight = new THREE.PointLight(0x38bdf8, 0.6, 30);
+rimLight.position.set(-8, 6, -8);
+scene.add(rimLight);
 
-// Piso de la oficina
+// Piso
 const floor = new THREE.Mesh(
-  new THREE.BoxGeometry(15, 0.3, 13),
+  new THREE.BoxGeometry(17, 0.3, 15),
   new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
 );
 floor.position.y = -0.15;
 floor.receiveShadow = true;
 scene.add(floor);
 
-const grid = new THREE.GridHelper(14, 14, 0x334155, 0x263248);
+const grid = new THREE.GridHelper(16, 16, 0x334155, 0x263248);
 grid.position.y = 0.01;
 scene.add(grid);
 
-// Mesa de reuniones central
+// Mesa central
 const meetingTable = new THREE.Mesh(
-  new THREE.CylinderGeometry(1.5, 1.5, 0.12, 24),
+  new THREE.CylinderGeometry(1.6, 1.6, 0.14, 32),
   new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5 })
 );
-meetingTable.position.set(0, 0.72, 0);
+meetingTable.position.set(0, 0.74, 0);
 meetingTable.castShadow = true;
 scene.add(meetingTable);
 
 const tableLeg = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.2, 0.35, 0.7, 12),
+  new THREE.CylinderGeometry(0.22, 0.4, 0.72, 12),
   new THREE.MeshStandardMaterial({ color: 0x334155 })
 );
-tableLeg.position.set(0, 0.35, 0);
+tableLeg.position.set(0, 0.36, 0);
 scene.add(tableLeg);
 
-// Construcción de escritorios y avatares de agentes
-const agentMeshes = new Map();
-const clickableMeshes = [];
-
-function createAgentStation(agentId, [x, y, z]) {
-  const group = new THREE.Group();
-  group.position.set(x, y, z);
-
-  // Escritorio
-  const desk = new THREE.Mesh(
-    new THREE.BoxGeometry(2.2, 0.12, 1.1),
+// Escritorios alrededor de la mesa
+function buildDesk([x, z]) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  const top = new THREE.Mesh(
+    new THREE.BoxGeometry(1.7, 0.1, 0.9),
     new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
   );
-  desk.position.set(0, 0.7, 0);
-  desk.castShadow = true;
-  group.add(desk);
-
-  // Monitor
-  const screenMat = new THREE.MeshStandardMaterial({
-    color: 0x0f172a,
-    emissive: STATUS_COLORS.idle,
-    emissiveIntensity: 0.35,
-  });
-  const monitor = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.55, 0.06), screenMat);
-  monitor.position.set(0, 1.08, -0.25);
-  group.add(monitor);
-
-  // Avatar del agente
-  const bodyMat = new THREE.MeshStandardMaterial({ color: STATUS_COLORS.idle, roughness: 0.4 });
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.32, 0.75, 16), bodyMat);
-  body.position.set(0, 0.52, 0.75);
-  body.castShadow = true;
-  body.userData = { agentId };
-  group.add(body);
-  clickableMeshes.push(body);
-
-  const head = new THREE.Mesh(
-    new THREE.SphereGeometry(0.22, 16, 16),
-    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.5 })
-  );
-  head.position.set(0, 1.08, 0.75);
-  head.castShadow = true;
-  head.userData = { agentId };
-  group.add(head);
-  clickableMeshes.push(head);
-
-  // Indicador flotante sobre el agente
-  const beaconMat = new THREE.MeshBasicMaterial({ color: STATUS_COLORS.idle });
-  const beacon = new THREE.Mesh(new THREE.OctahedronGeometry(0.14), beaconMat);
-  beacon.position.set(0, 1.65, 0.75);
-  group.add(beacon);
-
-  scene.add(group);
-  agentMeshes.set(agentId, { body, head, beacon, beaconMat, bodyMat, screenMat, data: null });
-}
-
-for (const [agentId, pos] of Object.entries(AGENT_POSITIONS)) {
-  createAgentStation(agentId, pos);
-}
-
-// Resize
-function resize() {
-  const wrap = document.getElementById("viewport-wrap");
-  const w = wrap.clientWidth;
-  const h = wrap.clientHeight;
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-}
-window.addEventListener("resize", resize);
-resize();
-
-// Raycasting para seleccionar un agente en 3D
-const raycaster = new THREE.Raycaster();
-const pointer = new THREE.Vector2();
-const tooltip = document.getElementById("agent-tooltip");
-
-canvas.addEventListener("click", (ev) => {
-  const rect = canvas.getBoundingClientRect();
-  pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
-  pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
-  raycaster.setFromCamera(pointer, camera);
-  const hits = raycaster.intersectObjects(clickableMeshes);
-  if (!hits.length) {
-    tooltip.classList.add("hidden");
-    return;
+  top.position.y = 0.72;
+  top.castShadow = true;
+  g.add(top);
+  const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+  for (const dx of [-0.7, 0.7]) {
+    const leg = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.72, 0.1), legMat);
+    leg.position.set(dx, 0.36, 0);
+    g.add(leg);
   }
-  const agentId = hits[0].object.userData.agentId;
-  const entry = agentMeshes.get(agentId);
-  if (!entry?.data) return;
-  tooltip.innerHTML = `<strong>${entry.data.display_name}</strong><br>Estado: <code>${entry.data.status}</code><br>${entry.data.current_task || "Sin tarea"}`;
-  tooltip.classList.remove("hidden");
-});
+  const screen = new THREE.Mesh(
+    new THREE.BoxGeometry(0.7, 0.42, 0.05),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: STATUS_COLORS.idle, emissiveIntensity: 0.25 })
+  );
+  screen.position.set(0, 0.98, -0.28);
+  g.add(screen);
+  scene.add(g);
+}
 
-// Animación en vivo según el estado real
+for (const cfg of AGENTS) {
+  if (!cfg.director) buildDesk([cfg.pos[0], cfg.pos[2]]);
+}
+
+// --- Avatares robot-humanito ---
+function buildAvatar(config) {
+  const g = new THREE.Group();
+  const bodyMat = new THREE.MeshStandardMaterial({
+    color: config.color,
+    roughness: 0.45,
+    metalness: 0.18,
+  });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.6 });
+
+  for (const dx of [-0.11, 0.11]) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.5, 8), darkMat);
+    leg.position.set(dx, 0.25, 0);
+    leg.castShadow = true;
+    g.add(leg);
+  }
+
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.44, 0.24), bodyMat);
+  torso.position.set(0, 0.72, 0);
+  torso.castShadow = true;
+  g.add(torso);
+
+  for (const dx of [-0.24, 0.24]) {
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.4, 8), bodyMat);
+    arm.position.set(dx, 0.72, 0);
+    arm.rotation.z = dx < 0 ? 0.18 : -0.18;
+    arm.castShadow = true;
+    g.add(arm);
+  }
+
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.18, 16, 16), skinMat);
+  head.position.set(0, 1.12, 0);
+  head.castShadow = true;
+  g.add(head);
+
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x0f172a });
+  for (const dx of [-0.06, 0.06]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), eyeMat);
+    eye.position.set(dx, 1.14, 0.16);
+    g.add(eye);
+  }
+
+  const antenna = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.22, 6), darkMat);
+  antenna.position.set(0, 1.36, 0);
+  g.add(antenna);
+
+  const beaconMat = new THREE.MeshBasicMaterial({ color: STATUS_COLORS.idle });
+  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 10), beaconMat);
+  beacon.position.set(0, 1.49, 0);
+  g.add(beacon);
+
+  if (config.director) {
+    const crownMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.3 });
+    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 0.11, 8, 1, true), crownMat);
+    crown.position.set(0, 1.29, 0);
+    g.add(crown);
+    const tie = new THREE.Mesh(
+      new THREE.BoxGeometry(0.06, 0.16, 0.02),
+      new THREE.MeshStandardMaterial({ color: 0xdc2626 })
+    );
+    tie.position.set(0, 0.72, 0.13);
+    g.add(tie);
+    g.scale.setScalar(1.2);
+  }
+
+  g.userData = { beaconMat, bodyMat, agentId: config.id };
+  return g;
+}
+
+// --- Rastro de cada agente ---
+class Trail {
+  constructor(color, max = 40) {
+    this.max = max;
+    this.positions = [];
+    this.geometry = new THREE.BufferGeometry();
+    this.geometry.setAttribute("position", new THREE.BufferAttribute(new Float32Array(max * 3), 3));
+    this.geometry.setDrawRange(0, 0);
+    this.line = new THREE.Line(
+      this.geometry,
+      new THREE.LineBasicMaterial({ color, transparent: true, opacity: 0.45 })
+    );
+    scene.add(this.line);
+  }
+
+  push(pos) {
+    this.positions.push(new THREE.Vector3(pos.x, 0.06, pos.z));
+    if (this.positions.length > this.max) this.positions.shift();
+    const arr = this.geometry.attributes.position.array;
+    for (let i = 0; i < this.positions.length; i++) {
+      arr[i * 3] = this.positions[i].x;
+      arr[i * 3 + 1] = this.positions[i].y;
+      arr[i * 3 + 2] = this.positions[i].z;
+    }
+    this.geometry.attributes.position.needsUpdate = true;
+    this.geometry.setDrawRange(0, this.positions.length);
+  }
+}
+
+// --- Estado por agente ---
+const agents = new Map();
+for (const cfg of AGENTS) {
+  const group = buildAvatar(cfg);
+  group.position.set(cfg.pos[0], 0, cfg.pos[2]);
+  scene.add(group);
+
+  const bubble = document.createElement("div");
+  bubble.className = "speech-bubble";
+  bubble.style.opacity = "0";
+  viewportWrap.appendChild(bubble);
+
+  agents.set(cfg.id, {
+    cfg,
+    group,
+    bubble,
+    data: null,
+    state: "idle",
+    idleUntil: performance.now() + Math.random() * 2000,
+    target: new THREE.Vector3(cfg.pos[0], 0, cfg.pos[2]),
+    trail: new Trail(cfg.color),
+    lastTrailAt: 0,
+    lastPos: group.position.clone(),
+    message: "",
+    nextChatAt: performance.now() + 1500 + Math.random() * 4000,
+    statusColor: STATUS_COLORS.idle,
+  });
+}
+
+// --- Animación ---
 const clock = new THREE.Clock();
+
+function pickTarget(a) {
+  const [x, , z] = a.cfg.pos;
+  const radius = a.cfg.director ? 1.0 : 1.7;
+  a.target.set(
+    x + (Math.random() * 2 - 1) * radius,
+    0,
+    z + (Math.random() * 2 - 1) * radius
+  );
+}
+
+function updateAgents(dt, now) {
+  for (const a of agents.values()) {
+    const g = a.group;
+
+    if (a.state === "idle") {
+      if (now > a.idleUntil) {
+        pickTarget(a);
+        a.state = "walk";
+      }
+    } else {
+      const dist = g.position.distanceTo(a.target);
+      if (dist < 0.1) {
+        a.state = "idle";
+        a.idleUntil = now + 700 + Math.random() * 2000;
+      } else {
+        const dir = a.target.clone().sub(g.position).normalize();
+        g.position.addScaledVector(dir, dt * 1.1);
+        g.rotation.y = Math.atan2(dir.x, dir.z);
+        // paso animado
+        g.position.y = Math.abs(Math.sin(now * 9)) * 0.04;
+      }
+    }
+
+    g.position.x = THREE.MathUtils.clamp(g.position.x, -7.2, 7.2);
+    g.position.z = THREE.MathUtils.clamp(g.position.z, -6.4, 6.4);
+
+    // rastro
+    if (now - a.lastTrailAt > 0.16 && g.position.distanceTo(a.lastPos) > 0.02) {
+      a.trail.push(g.position);
+      a.lastTrailAt = now;
+      a.lastPos.copy(g.position);
+    }
+
+    g.userData.beaconMat.color.setHex(a.statusColor);
+    a.bubble.dataset.status = a.data?.status || "idle";
+  }
+}
+
+function updateBubbleText(a, now) {
+  const task = a.data?.current_task;
+  if (task && task !== a.message) {
+    a.message = task;
+    a.nextChatAt = now + 8000 + Math.random() * 6000;
+  } else if (now > a.nextChatAt) {
+    const pool = CHATTER[a.cfg.id] || ["..."];
+    a.message = pool[Math.floor(Math.random() * pool.length)];
+    a.nextChatAt = now + 6000 + Math.random() * 6000;
+  }
+  a.bubble.textContent = a.message;
+}
+
+const ndc = new THREE.Vector3();
+function positionBubble(a) {
+  const world = a.group.position.clone();
+  world.y += a.cfg.director ? 2.1 : 1.85;
+  ndc.copy(world).project(camera);
+  const rect = canvas.getBoundingClientRect();
+  const x = (ndc.x * 0.5 + 0.5) * rect.width;
+  const y = (-ndc.y * 0.5 + 0.5) * rect.height;
+  const visible = ndc.z < 1 && x > -60 && x < rect.width + 60 && y > -60 && y < rect.height + 60;
+  a.bubble.style.transform = `translate(${x}px, ${y}px) translate(-50%, -100%)`;
+  a.bubble.style.opacity = visible ? "1" : "0";
+}
+
 function animate() {
   requestAnimationFrame(animate);
-  const t = clock.getElapsedTime();
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const now = performance.now() / 1000;
 
-  for (const [agentId, entry] of agentMeshes.entries()) {
-    const status = entry.data?.status || "idle";
-    entry.beacon.rotation.y = t * (status === "working" ? 3.2 : 1.0);
-    if (status === "working") {
-      entry.beacon.position.y = 1.65 + Math.sin(t * 5) * 0.1;
-      entry.head.position.y = 1.08 + Math.sin(t * 6) * 0.03;
-    } else if (status === "error") {
-      entry.beacon.position.y = 1.7 + Math.abs(Math.sin(t * 7)) * 0.15;
-    } else {
-      entry.beacon.position.y = 1.65 + Math.sin(t * 2 + agentId.length) * 0.04;
-      entry.head.position.y = 1.08;
-    }
+  updateAgents(dt, now);
+  for (const a of agents.values()) {
+    updateBubbleText(a, now);
+    positionBubble(a);
   }
 
   controls.update();
@@ -187,7 +337,47 @@ function animate() {
 }
 animate();
 
-// --- Conexión con la API real de FastAPI ---
+// Resize
+function resize() {
+  const w = viewportWrap.clientWidth;
+  const h = viewportWrap.clientHeight;
+  renderer.setSize(w, h, false);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+resize();
+
+// Selección de agente (clic en 3D)
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const tooltip = document.getElementById("agent-tooltip");
+const pickMeshes = [];
+for (const a of agents.values()) a.group.traverse((o) => { if (o.isMesh) pickMeshes.push(o); });
+
+canvas.addEventListener("click", (ev) => {
+  const rect = canvas.getBoundingClientRect();
+  pointer.x = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+  pointer.y = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(pointer, camera);
+  const hits = raycaster.intersectObjects(pickMeshes, false);
+  if (!hits.length) {
+    tooltip.classList.add("hidden");
+    return;
+  }
+  let obj = hits[0].object;
+  while (obj && !obj.userData?.agentId) obj = obj.parent;
+  const id = obj?.userData?.agentId;
+  const a = id && agents.get(id);
+  if (!a) {
+    tooltip.classList.add("hidden");
+    return;
+  }
+  tooltip.innerHTML = `<strong>${a.cfg.name}</strong> <span class="badge ${a.data?.status || "idle"}">${a.data?.status || "idle"}</span><br>${a.cfg.role}<br>${a.data?.current_task || "Sin tarea"}`;
+  tooltip.classList.remove("hidden");
+});
+
+// --- Conexión con la API de FastAPI ---
 const tokenInput = document.getElementById("token-input");
 const connDot = document.getElementById("conn-dot");
 tokenInput.value = localStorage.getItem("botillero_token") || "";
@@ -208,9 +398,7 @@ async function apiFetch(path, options = {}) {
     },
   });
   const body = await resp.json();
-  if (!resp.ok || !body.ok) {
-    throw new Error(body.error || `HTTP ${resp.status}`);
-  }
+  if (!resp.ok || !body.ok) throw new Error(body.error || `HTTP ${resp.status}`);
   return body.data;
 }
 
@@ -220,18 +408,17 @@ function renderDashboard(officeData, incidents) {
   document.getElementById("kpi-done").textContent = officeData.summary.completed_tickets;
   document.getElementById("kpi-errors").textContent = officeData.summary.open_incidents;
 
+  for (const agent of officeData.agents) {
+    const a = agents.get(agent.agent_id);
+    if (!a) continue;
+    a.data = agent;
+    a.statusColor = STATUS_COLORS[agent.status] || STATUS_COLORS.idle;
+    a.bubble.dataset.status = agent.status;
+  }
+
   const agentsList = document.getElementById("agents-list");
   agentsList.innerHTML = "";
   for (const agent of officeData.agents) {
-    const meshEntry = agentMeshes.get(agent.agent_id);
-    if (meshEntry) {
-      meshEntry.data = agent;
-      const color = STATUS_COLORS[agent.status] || STATUS_COLORS.idle;
-      meshEntry.bodyMat.color.setHex(color);
-      meshEntry.beaconMat.color.setHex(color);
-      meshEntry.screenMat.emissive.setHex(color);
-    }
-
     const li = document.createElement("li");
     li.innerHTML = `
       <div class="row-top">

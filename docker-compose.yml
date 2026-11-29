@@ -24,6 +24,7 @@ services:
       - ./config:/app/config
       - ./src/data:/app/src/data
       - ./brain/scripts:/app/brain/scripts
+      - ./office-3d:/app/office-3d
     networks:
       - botillero
 
