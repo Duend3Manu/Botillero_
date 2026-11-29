@@ -11,6 +11,8 @@ services:
     env_file: .env
     environment:
       - BOTILLERO_BRAIN_HOST=0.0.0.0
+      - BOTILLERO_BRIDGE_URL=http://bridge:3001
+      - BOTILLERO_N8N_URL=http://n8n:5678
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
