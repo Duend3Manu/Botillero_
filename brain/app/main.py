@@ -1,5 +1,7 @@
 """Punto de entrada de FastAPI para BoTillero 2.0."""
 
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -9,10 +11,21 @@ from app.api.v1.tasks import router as tasks_router
 from app.api.v1.whatsapp import router as whatsapp_router
 from app.config import PROJECT_ROOT, settings
 from app.core.schemas import ApiResponse
+from app.services import scheduler_service
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Inicia el scheduler interno (opcional) al arrancar el cerebro."""
+    if settings.internal_scheduler:
+        scheduler_service.start()
+    yield
+
 
 app = FastAPI(
     title="BoTillero 2.0 Brain API",
     version=settings.api_version,
+    lifespan=lifespan,
 )
 
 

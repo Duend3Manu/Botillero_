@@ -36,6 +36,10 @@ class Settings(BaseSettings):
         default="http://127.0.0.1:5678",
         validation_alias=AliasChoices("BOTILLERO_N8N_URL"),
     )
+    internal_scheduler: bool = Field(
+        default=False,
+        validation_alias=AliasChoices("BOTILLERO_INTERNAL_SCHEDULER"),
+    )
     notification_group_id: str = Field(
         default="",
         validation_alias=AliasChoices("NOTIFICATION_GROUP_ID", "BOTILLERO_NOTIFICATION_GROUP_ID"),
