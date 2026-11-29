@@ -23,6 +23,7 @@ services:
       - ./chistes:/app/chistes
       - ./config:/app/config
       - ./src/data:/app/src/data
+      - ./brain/scripts:/app/brain/scripts
     networks:
       - botillero
 
