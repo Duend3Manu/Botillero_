@@ -32,6 +32,8 @@ Documento de continuidad para retomar el proyecto sin perder decisiones, arquite
 - Oficina 3D viva: el agente Dev refleja las últimas ejecuciones de scripts.
 - Suite de pruebas aislada con SQLite temporal (`brain/tests/conftest.py`); nunca toca el `messages.db` real.
 - CI con GitHub Actions (`.github/workflows/ci.yml`): pytest + `npm run check`.
+- Scripts Python movidos a `brain/scripts/python/` (cerebro autocontenido; `script_runner` los resuelve desde ahí).
+- `docker-compose.yml` raíz para la pila completa (brain + bridge + n8n) con volúmenes persistentes.
 - **Pruebas:** `55/55` tests `pytest` en `brain/tests/` y `npm run check` en `bridge-wa/` pasando.
 - **Guía operativa:** [README_V2.md](README_V2.md) y [start-v2-dev.ps1](scripts/start-v2-dev.ps1).
 
