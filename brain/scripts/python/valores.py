@@ -1,4 +1,5 @@
 import asyncio
+import os
 import aiohttp
 from bs4 import BeautifulSoup
 import sys
@@ -9,6 +10,7 @@ import re
 import time
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
+from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
 from selenium.webdriver.support import expected_conditions as EC
@@ -88,8 +90,21 @@ async def obtener_valor_google(session, url, semaphore):
 def obtener_indicadores_finclaro():
     options = Options()
     options.add_argument("--headless=new")
-    driver = webdriver.Chrome(options=options)
-    
+    options.add_argument("--no-sandbox")
+    options.add_argument("--disable-dev-shm-usage")
+    options.add_argument("--disable-gpu")
+
+    # En Linux/Docker se usan el Chromium y el chromedriver de la imagen.
+    try:
+        if os.path.exists("/usr/bin/chromium"):
+            options.binary_location = "/usr/bin/chromium"
+        if os.path.exists("/usr/bin/chromedriver"):
+            driver = webdriver.Chrome(service=Service("/usr/bin/chromedriver"), options=options)
+        else:
+            driver = webdriver.Chrome(options=options)
+    except Exception as exc:
+        return f"⚠️ Finclaro no disponible: {exc}"
+
     try:
         driver.get("https://finclaro.cl/indicadores")
         WebDriverWait(driver, 15).until(EC.presence_of_element_located((By.CLASS_NAME, "glass-card")))
