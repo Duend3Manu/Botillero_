@@ -15,6 +15,7 @@ services:
       - N8N_PROTOCOL=http
       - WEBHOOK_URL=http://localhost:5678/
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
     extra_hosts:
       - "host.docker.internal:host-gateway"
     # Una sola fuente de secretos: el .env de la raíz (incluye BOTILLERO_INTERNAL_TOKEN)
