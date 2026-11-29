@@ -19,6 +19,7 @@ const { handleStickerCommand, handleToImgCommand } = require("./media-stickers")
 const AUTH_DIR = path.resolve(__dirname, "..", "auth_info");
 
 let currentSocket = null;
+let currentQr = null;
 let connected = false;
 let reconnectAttempts = 0;
 
@@ -53,15 +54,18 @@ async function connectToWhatsApp() {
     const { connection, lastDisconnect, qr } = update;
 
     if (qr) {
-      console.log("[Bridge] Escanea el código QR con WhatsApp:");
+      currentQr = qr;
+      console.log("[Bridge] Escanea el código QR o abre http://localhost:3001/qr:");
       qrcode.generate(qr, { small: true });
     }
 
     if (connection === "open") {
+      currentQr = null;
       connected = true;
       reconnectAttempts = 0;
       console.log("[Bridge] Conectado a WhatsApp vía Baileys.");
     } else if (connection === "close") {
+      currentQr = null;
       connected = false;
       const statusCode = lastDisconnect?.error?.output?.statusCode;
       const shouldReconnect = statusCode !== DisconnectReason.loggedOut;
@@ -116,7 +120,13 @@ async function connectToWhatsApp() {
         mentioned_ids: mentionedIds,
       });
 
-      if (brainReply?.ok && brainReply.data?.media_type === "audio" && brainReply.data?.media_path) {
+      if (brainReply?.ok && brainReply.data?.media_type === "image" && brainReply.data?.media_path) {
+        await sock.sendMessage(
+          chatId,
+          { image: { url: brainReply.data.media_path }, caption: brainReply.data.reply_text || "" },
+          { quoted: msg }
+        );
+      } else if (brainReply?.ok && brainReply.data?.media_type === "audio" && brainReply.data?.media_path) {
         await sock.sendMessage(
           chatId,
           { audio: { url: brainReply.data.media_path }, mimetype: "audio/mpeg", ptt: true },
@@ -237,6 +247,7 @@ async function connectToWhatsApp() {
 
 startBridgeServer({
   getSocket: () => currentSocket,
+  getQr: () => currentQr,
   isConnected: () => connected,
 });
 

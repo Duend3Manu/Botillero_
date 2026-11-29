@@ -16,6 +16,7 @@ from app.services import (
     utility_service,
 )
 from app.services.command_catalog import build_menu, command_help
+from app.config import PROJECT_ROOT
 
 
 @dataclass
@@ -86,14 +87,47 @@ def parse_command(text: str) -> Optional[Tuple[str, str]]:
     return ALIASES.get(command, command), args
 
 
-async def _run_and_format(script_name: str, args: List[str], fallback: str) -> str:
+async def _run_and_format(
+    script_name: str,
+    args: List[str],
+    fallback: str,
+    timeout_seconds: int = 30,
+) -> str:
     try:
-        result = await script_runner.run_script(script_name, args)
+        result = await script_runner.run_script(script_name, args, timeout_seconds=timeout_seconds)
     except FileNotFoundError:
         return f"⚠️ El script `{script_name}` no está disponible."
     if result.code != 0 or not result.stdout:
         return fallback
     return result.stdout
+
+
+def _find_signo_image(signo: str) -> Optional[str]:
+    """Busca la imagen local del signo (tradicional .jpg o chino .jpeg)."""
+    try:
+        from unidecode import unidecode
+
+        key = unidecode(signo.lower()).strip()
+    except Exception:
+        key = signo.lower().strip()
+    base = PROJECT_ROOT / "signos"
+    for ext in (".jpg", ".jpeg", ".png"):
+        path = base / f"{key}{ext}"
+        if path.exists():
+            return str(path)
+    return None
+
+
+def _normalize_target(value: str) -> str:
+    """Convierte una URL completa en dominio (quita esquema, ruta, query y www)."""
+    v = value.strip()
+    if "://" in v:
+        v = v.split("://", 1)[1]
+    v = v.split("/", 1)[0]
+    v = v.split("?", 1)[0]
+    if v.lower().startswith("www."):
+        v = v[4:]
+    return v
 
 
 async def route_command_full(
@@ -121,6 +155,25 @@ async def route_command_full(
     audio_path = audio_service.find_audio_path(command)
     if audio_path:
         return CommandResult(media_path=audio_path, media_type="audio")
+
+    if command in {"horoscopo", "chino"}:
+        signo = args.split()[0].lower() if args else ""
+        if not signo:
+            return CommandResult(
+                reply_text=f"Por favor, escribe un signo. Ej: `!{command} aries`"
+            )
+        script_name = "horoscopo.py" if command == "horoscopo" else "horoscopoc.py"
+        text = await _run_and_format(
+            script_name,
+            [signo],
+            "Hoy el horóscopo se quedó mudo 😵‍💫. Intenta de nuevo más tarde.",
+        )
+        image = _find_signo_image(signo)
+        return CommandResult(
+            reply_text=text,
+            media_path=image,
+            media_type="image" if image else None,
+        )
 
     if command == "recap":
         if not chat_id:
@@ -269,13 +322,15 @@ async def route_command(
         )
 
     if command == "whois":
-        target = args.split()[0] if args else ""
-        if not target:
+        raw = args.split()[0] if args else ""
+        if not raw:
             return "Por favor, indica un dominio o IP. Ej: `!whois google.cl`"
+        target = _normalize_target(raw)
         return await _run_and_format(
             "net_analyzer.py",
             [target],
             "⚠️ No pude analizar ese dominio o IP.",
+            timeout_seconds=45,
         )
 
     return None

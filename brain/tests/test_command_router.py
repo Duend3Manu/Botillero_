@@ -2,7 +2,13 @@
 
 from unittest.mock import AsyncMock, patch
 import pytest
-from app.services.command_router import build_menu, command_help, parse_command, route_command
+from app.services.command_router import (
+    build_menu,
+    command_help,
+    parse_command,
+    route_command,
+    route_command_full,
+)
 from app.services.script_runner import ScriptResult
 
 
@@ -31,7 +37,7 @@ async def test_route_command_executes_mapped_script() -> None:
     with patch("app.services.script_runner.run_script", new=AsyncMock(return_value=fake_result)) as mock_run:
         reply = await route_command("!metro")
         assert reply == "🚇 Metro operativo"
-        mock_run.assert_awaited_once_with("metro.py", [])
+        mock_run.assert_awaited_once_with("metro.py", [], timeout_seconds=30)
 
 
 @pytest.mark.anyio
@@ -49,7 +55,7 @@ async def test_route_command_dispatches_football_scripts() -> None:
         ) as mock_run:
             reply = await route_command(text)
             assert reply == sample
-            mock_run.assert_awaited_once_with(script_name, [])
+            mock_run.assert_awaited_once_with(script_name, [], timeout_seconds=30)
 
 
 def test_menu_lists_all_categories() -> None:
@@ -99,3 +105,26 @@ async def test_route_command_actividad_uses_mention(tmp_path, monkeypatch) -> No
         "!actividad", chat_id="123@g.us", mentioned_ids=["56911111111@s.whatsapp.net"]
     )
     assert "Manu" in reply
+
+
+@pytest.mark.anyio
+async def test_horoscope_returns_image_media() -> None:
+    fake_result = ScriptResult(code=0, stdout="*Aries* ♈️\n\nTexto", stderr="", duration_ms=10)
+    with patch("app.services.script_runner.run_script", new=AsyncMock(return_value=fake_result)):
+        res = await route_command_full("!horoscopo aries")
+
+    assert res is not None
+    assert res.media_type == "image"
+    assert res.media_path is not None and "aries.jpg" in res.media_path
+
+
+@pytest.mark.anyio
+async def test_whois_normalizes_url() -> None:
+    fake_result = ScriptResult(code=0, stdout="Análisis OK", stderr="", duration_ms=10)
+    with patch(
+        "app.services.script_runner.run_script", new=AsyncMock(return_value=fake_result)
+    ) as mock_run:
+        reply = await route_command("!whois https://www.google.cl/search?q=1")
+
+    assert reply == "Análisis OK"
+    mock_run.assert_awaited_once_with("net_analyzer.py", ["google.cl"], timeout_seconds=45)
