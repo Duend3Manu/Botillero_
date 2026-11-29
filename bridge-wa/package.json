@@ -1,0 +1,17 @@
+{
+  "name": "botillero-bridge-wa",
+  "version": "2.0.0",
+  "description": "Puente WhatsApp (Baileys) para BoTillero 2.0",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node src/index.js",
+    "check": "node --check src/index.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.16",
+    "dotenv": "^16.4.7",
+    "pino": "^9.6.0",
+    "qrcode-terminal": "^0.12.0",
+    "sharp": "^0.35.6"
+  }
+}

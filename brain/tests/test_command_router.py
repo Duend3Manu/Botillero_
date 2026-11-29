@@ -1,0 +1,31 @@
+"""Pruebas del despachador de comandos y alias en Python."""
+
+from unittest.mock import AsyncMock, patch
+import pytest
+from app.services.command_router import parse_command, route_command
+from app.services.script_runner import ScriptResult
+
+
+def test_parse_command_handles_aliases_and_phrases() -> None:
+    assert parse_command("!ligatabla") == ("tabla", "")
+    assert parse_command("/whois google.cl") == ("whois", "google.cl")
+    assert parse_command("oe revisa el !metro ahora")[0] == "metro"
+    assert parse_command("hola sin comando") is None
+
+
+@pytest.mark.anyio
+async def test_route_command_validates_missing_args() -> None:
+    reply = await route_command("!horoscopo")
+    assert "escribe un signo" in reply.lower()
+
+    whois_reply = await route_command("!whois")
+    assert "indica un dominio" in whois_reply.lower()
+
+
+@pytest.mark.anyio
+async def test_route_command_executes_mapped_script() -> None:
+    fake_result = ScriptResult(code=0, stdout="🚇 Metro operativo", stderr="", duration_ms=50)
+    with patch("app.services.script_runner.run_script", new=AsyncMock(return_value=fake_result)) as mock_run:
+        reply = await route_command("!metro")
+        assert reply == "🚇 Metro operativo"
+        mock_run.assert_awaited_once_with("metro.py", [])
