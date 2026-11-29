@@ -1,0 +1,22 @@
+# Contexto de build reducido (imágenes de Docker para la pila completa)
+.git
+.gitignore
+.github
+**/node_modules
+.venv
+**/.venv
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+backups
+mp3
+signos
+chistes
+test
+temp
+*.log
+messages.db
+messages.db-shm
+messages.db-wal
+*.bak
+bridge-wa/auth_info

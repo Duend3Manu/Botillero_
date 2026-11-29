@@ -6,6 +6,7 @@ services:
     ports:
       - "127.0.0.1:5678:5678"
     environment:
+      - BOTILLERO_BRAIN_URL=http://host.docker.internal:8000
       - GENERIC_TIMEZONE=America/Santiago
       - TZ=America/Santiago
       - N8N_HOST=localhost

@@ -15,7 +15,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://host.docker.internal:8000/api/v1/tasks/run/metro_check",
+        "url": "={{$env.BOTILLERO_BRAIN_URL}}/api/v1/tasks/run/metro_check",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -42,7 +42,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://host.docker.internal:8000/api/v1/tasks/run/transbank_check",
+        "url": "={{$env.BOTILLERO_BRAIN_URL}}/api/v1/tasks/run/transbank_check",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -69,7 +69,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://host.docker.internal:8000/api/v1/tasks/run/daily_backup",
+        "url": "={{$env.BOTILLERO_BRAIN_URL}}/api/v1/tasks/run/daily_backup",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [

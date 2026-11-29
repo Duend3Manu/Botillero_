@@ -1,0 +1,76 @@
+# Pila completa de BoTillero 2.0: cerebro (FastAPI) + puente WhatsApp (Baileys) + n8n.
+# Uso:  docker compose up -d --build   (requiere Docker Desktop)
+# QR:   docker compose logs -f bridge
+services:
+  brain:
+    build:
+      context: .
+      dockerfile: brain/Dockerfile
+    container_name: botillero-brain
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - BOTILLERO_BRAIN_HOST=0.0.0.0
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - ./messages.db:/app/messages.db
+      - ./backups:/app/backups
+      - ./mp3:/app/mp3
+      - ./signos:/app/signos
+      - ./chistes:/app/chistes
+      - ./config:/app/config
+      - ./src/data:/app/src/data
+    networks:
+      - botillero
+
+  bridge:
+    build:
+      context: .
+      dockerfile: bridge-wa/Dockerfile
+    container_name: botillero-bridge
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - BOTILLERO_BRAIN_URL=http://brain:8000
+      - BOTILLERO_BRIDGE_HOST=0.0.0.0
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - ./bridge-wa/auth_info:/app/bridge-wa/auth_info
+    depends_on:
+      - brain
+    networks:
+      - botillero
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: botillero-n8n
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - BOTILLERO_BRAIN_URL=http://brain:8000
+      - GENERIC_TIMEZONE=America/Santiago
+      - TZ=America/Santiago
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - PORT=5678
+      - N8N_PROTOCOL=http
+      - WEBHOOK_URL=http://localhost:5678/
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+    ports:
+      - "127.0.0.1:5678:5678"
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./automation/workflows:/home/node/workflows
+    depends_on:
+      - brain
+    networks:
+      - botillero
+
+volumes:
+  n8n_data:
+    name: botillero_n8n_data
+
+networks:
+  botillero:
