@@ -100,6 +100,7 @@ async def route_command_full(
     text: str,
     chat_id: str = "",
     sender_id: str = "",
+    mentioned_ids: Optional[List[str]] = None,
 ) -> Optional[CommandResult]:
     """Interpreta un mensaje y devuelve texto y/o archivo multimedia."""
     parsed = parse_command(text)
@@ -158,11 +159,15 @@ async def route_command_full(
             return CommandResult(reply_text="Indica los minutos. Ej: `!ban 10 @usuario`")
         return CommandResult(action="ban_temp", action_payload={"minutes": int(first)})
 
-    reply = await route_command(text, chat_id=chat_id)
+    reply = await route_command(text, chat_id=chat_id, mentioned_ids=mentioned_ids)
     return CommandResult(reply_text=reply) if reply is not None else None
 
 
-async def route_command(text: str, chat_id: str = "") -> Optional[str]:
+async def route_command(
+    text: str,
+    chat_id: str = "",
+    mentioned_ids: Optional[List[str]] = None,
+) -> Optional[str]:
     """Interpreta un mensaje y ejecuta el comando correspondiente en Python."""
     parsed = parse_command(text)
     if not parsed:
@@ -200,7 +205,10 @@ async def route_command(text: str, chat_id: str = "") -> Optional[str]:
     if command == "actividad":
         if not chat_id or not chat_id.endswith("@g.us"):
             return "ℹ️ El comando `!actividad` solo funciona en grupos."
-        return state_service.get_last_activity(chat_id, args)
+        target = args
+        if not target and mentioned_ids:
+            target = mentioned_ids[0]
+        return state_service.get_last_activity(chat_id, target)
 
     if command == "ticket":
         return state_service.handle_ticket_command(args)

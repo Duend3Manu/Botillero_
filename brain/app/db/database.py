@@ -147,6 +147,16 @@ def init_db(db_path: Optional[Path] = None) -> None:
                 created_at INTEGER NOT NULL
             );
             CREATE INDEX IF NOT EXISTS idx_office_events_created ON office_events(created_at DESC);
+
+            -- Buffer persistente de mensajes para el resumen (!recap)
+            CREATE TABLE IF NOT EXISTS recap_messages (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                chat_id TEXT NOT NULL,
+                sender_name TEXT NOT NULL,
+                text TEXT NOT NULL,
+                created_at INTEGER NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_recap_chat ON recap_messages(chat_id, id);
             """
         )
 

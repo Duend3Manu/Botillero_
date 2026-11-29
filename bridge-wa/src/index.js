@@ -102,6 +102,8 @@ async function connectToWhatsApp() {
         continue;
       }
 
+      const mentionedIds = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
+
       const brainReply = await sendEventToBrain({
         event_type: "message",
         chat_id: chatId,
@@ -111,6 +113,7 @@ async function connectToWhatsApp() {
         text,
         is_group: isGroup,
         has_media: Boolean(msg.message.imageMessage || msg.message.videoMessage || msg.message.audioMessage || msg.message.stickerMessage),
+        mentioned_ids: mentionedIds,
       });
 
       if (brainReply?.ok && brainReply.data?.media_type === "audio" && brainReply.data?.media_path) {
