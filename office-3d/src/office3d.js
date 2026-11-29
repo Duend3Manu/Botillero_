@@ -233,13 +233,13 @@ for (const cfg of AGENTS) {
     bubble,
     data: null,
     state: "idle",
-    idleUntil: performance.now() + Math.random() * 2000,
+    idleUntil: performance.now() / 1000 + Math.random() * 2,
     target: new THREE.Vector3(cfg.pos[0], 0, cfg.pos[2]),
     trail: new Trail(cfg.color),
     lastTrailAt: 0,
     lastPos: group.position.clone(),
     message: "",
-    nextChatAt: performance.now() + 1500 + Math.random() * 4000,
+    nextChatAt: performance.now() / 1000 + 1.5 + Math.random() * 4,
     statusColor: STATUS_COLORS.idle,
   });
 }
