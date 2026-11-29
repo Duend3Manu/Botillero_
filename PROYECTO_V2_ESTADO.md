@@ -26,9 +26,13 @@ Documento de continuidad para retomar el proyecto sin perder decisiones, arquite
   - `!chiste`, `!noticias`, `!pat`, `!num`, `!id`, `!18`, `!navidad`, `!añonuevo`.
   - `!liga`, `!cliga`, `!tclasi`, `!clasi` (fútbol: Copa de la Liga y Clasificatorias Sudamericanas).
 - Motor de tareas (`/api/v1/tasks/run/{task_name}`, `/api/v1/tasks/due`) + anti-spam de alertas (30 min en `incidents`).
+- Scheduler interno opcional (respaldo de n8n): `BOTILLERO_INTERNAL_SCHEDULER=true` (`scheduler_service.py`).
 - Salud agregada de la pila en `/api/v1/monitor/stack` (cerebro + puente WhatsApp + n8n).
+- `!recap` persistente en SQLite (`recap_messages`) y `!actividad` con menciones (@usuario).
+- Oficina 3D viva: el agente Dev refleja las últimas ejecuciones de scripts.
 - Suite de pruebas aislada con SQLite temporal (`brain/tests/conftest.py`); nunca toca el `messages.db` real.
-- **Pruebas:** `49/49` tests `pytest` en `brain/tests/` y `npm run check` en `bridge-wa/` pasando.
+- CI con GitHub Actions (`.github/workflows/ci.yml`): pytest + `npm run check`.
+- **Pruebas:** `55/55` tests `pytest` en `brain/tests/` y `npm run check` en `bridge-wa/` pasando.
 - **Guía operativa:** [README_V2.md](README_V2.md) y [start-v2-dev.ps1](scripts/start-v2-dev.ps1).
 
 ---

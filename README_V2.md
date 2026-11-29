@@ -21,6 +21,8 @@ NOTIFICATION_GROUP_ID=1234567890@g.us
 GEMINI_API_KEY=tu-api-key
 WEATHER_API_KEY=tu-api-key
 VIRUSTOTAL_API_KEY=tu-api-key
+# Opcional: scheduler interno como respaldo de n8n (true/false)
+BOTILLERO_INTERNAL_SCHEDULER=false
 ```
 
 ---
