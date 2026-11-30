@@ -26,6 +26,7 @@ def test_admin_commands_parse_actions() -> None:
     assert r_add.json()["data"]["action"] == "add_participant"
     assert r_add.json()["data"]["action_payload"]["participant"] == "56912345678@s.whatsapp.net"
 
+    # !ban y !kick ya no están disponibles: no producen acción.
     r_ban = client.post(
         "/api/v1/whatsapp/events",
         headers=HEADERS,
@@ -38,8 +39,7 @@ def test_admin_commands_parse_actions() -> None:
         },
     )
     assert r_ban.status_code == 200
-    assert r_ban.json()["data"]["action"] == "ban_temp"
-    assert r_ban.json()["data"]["action_payload"]["minutes"] == 15
+    assert r_ban.json()["data"]["action"] is None
 
 
 def test_due_tasks_lifecycle(tmp_path: Path, monkeypatch) -> None:

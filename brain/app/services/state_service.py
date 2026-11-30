@@ -208,4 +208,4 @@ def handle_message_delete(
         row = conn.execute("SELECT body FROM messages WHERE id = ?", (message_id,)).fetchone()
     if not row:
         return None
-    return f"🗑️ *{sender_name}* eliminó un mensaje.\n\n*Contenido:* \"{row['body']}\""
+    return f"🗑️ El usuario @{sender_name} eliminó un mensaje: {row['body']}"

@@ -6,7 +6,8 @@ from pydantic import BaseModel
 from app.core.schemas import ApiResponse
 from app.core.security import verify_internal_token
 from app.services import recap_service
-from app.services.command_router import route_command_full
+from app.services.command_router import parse_command, route_command_full
+from app.services import status_service
 from app.services.state_service import (
     handle_message_delete,
     handle_message_edit,
@@ -29,6 +30,8 @@ class WhatsAppEvent(BaseModel):
     is_group: bool = False
     has_media: bool = False
     mentioned_ids: List[str] = []
+    whatsapp_connected: Optional[bool] = None
+    bridge_uptime_seconds: Optional[float] = None
 
 
 @router.post(
@@ -42,14 +45,20 @@ async def receive_whatsapp_event(event: WhatsAppEvent) -> ApiResponse:
         if event.is_group and event.chat_id and event.sender_id:
             record_group_message(event.chat_id, event.sender_id, event.sender_name)
             recap_service.add_message(event.chat_id, event.sender_name, event.text)
-        if event.message_id and event.text.strip():
+        if event.message_id and event.text.strip() and not event.has_media:
             store_message(event.message_id, event.text.strip())
         if event.text.strip():
+            status_service.record_message(
+                event.sender_id,
+                is_command=parse_command(event.text) is not None,
+            )
             result = await route_command_full(
                 event.text,
                 chat_id=event.chat_id,
                 sender_id=event.sender_id,
                 mentioned_ids=event.mentioned_ids,
+                whatsapp_connected=event.whatsapp_connected,
+                bridge_uptime_seconds=event.bridge_uptime_seconds,
             )
             if result:
                 return ApiResponse(
@@ -57,7 +66,9 @@ async def receive_whatsapp_event(event: WhatsAppEvent) -> ApiResponse:
                     data={
                         "reply_text": result.reply_text,
                         "media_path": result.media_path,
+                        "media_paths": result.media_paths,
                         "media_type": result.media_type,
+                        "reaction": result.reaction,
                         "action": result.action,
                         "action_payload": result.action_payload,
                     },

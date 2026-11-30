@@ -33,12 +33,18 @@ def test_whatsapp_event_ping_replies(tmp_path: Path, monkeypatch) -> None:
             "sender_id": "456@s.whatsapp.net",
             "text": "!ping",
             "is_group": True,
+            "whatsapp_connected": True,
+            "bridge_uptime_seconds": 86400,
         },
     )
     assert response.status_code == 200
     body = response.json()
     assert body["ok"] is True
     assert "BoTillero 2.0" in body["data"]["reply_text"]
+    assert "📱 WhatsApp: 🟢 Conectado" in body["data"]["reply_text"]
+    assert "RAM:" in body["data"]["reply_text"]
+    assert "Tráfico desde reinicio:" in body["data"]["reply_text"]
+    assert "Puente sin reiniciar: 1 día, 0 h" in body["data"]["reply_text"]
 
 
 def test_whatsapp_event_normal_message_returns_null_reply() -> None:

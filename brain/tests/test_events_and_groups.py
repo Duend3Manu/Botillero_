@@ -79,3 +79,67 @@ def test_tag_all_command_returns_action() -> None:
     data = resp.json()["data"]
     assert data["action"] == "tag_all"
     assert data["reply_text"] == "Reunión ahora"
+
+
+def test_delete_notification_includes_text(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "db_path", tmp_path / "del_text.db")
+    client.post(
+        "/api/v1/whatsapp/events",
+        headers=HEADERS,
+        json={
+            "event_type": "message",
+            "chat_id": "123@g.us",
+            "sender_id": "u@s.whatsapp.net",
+            "sender_name": "Manu",
+            "message_id": "TXT_1",
+            "text": "ajhjsha",
+            "is_group": True,
+        },
+    )
+    resp = client.post(
+        "/api/v1/whatsapp/events",
+        headers=HEADERS,
+        json={
+            "event_type": "message_delete",
+            "chat_id": "123@g.us",
+            "sender_id": "u@s.whatsapp.net",
+            "sender_name": "u",
+            "message_id": "TXT_1",
+            "is_group": True,
+        },
+    )
+    reply = resp.json()["data"]["reply_text"]
+    assert reply is not None
+    assert "eliminó un mensaje" in reply
+    assert "ajhjsha" in reply
+
+
+def test_delete_notification_ignores_media(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setattr(settings, "db_path", tmp_path / "del_media.db")
+    client.post(
+        "/api/v1/whatsapp/events",
+        headers=HEADERS,
+        json={
+            "event_type": "message",
+            "chat_id": "123@g.us",
+            "sender_id": "u@s.whatsapp.net",
+            "sender_name": "Manu",
+            "message_id": "MEDIA_1",
+            "text": "foto con caption",
+            "is_group": True,
+            "has_media": True,
+        },
+    )
+    resp = client.post(
+        "/api/v1/whatsapp/events",
+        headers=HEADERS,
+        json={
+            "event_type": "message_delete",
+            "chat_id": "123@g.us",
+            "sender_id": "u@s.whatsapp.net",
+            "sender_name": "u",
+            "message_id": "MEDIA_1",
+            "is_group": True,
+        },
+    )
+    assert resp.json()["data"]["reply_text"] is None

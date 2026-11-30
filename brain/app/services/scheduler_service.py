@@ -13,11 +13,12 @@ SCHEDULES: Dict[str, dict] = {
     "metro_check": {"every": 300},
     "transbank_check": {"every": 600},
     "daily_backup": {"daily_at_hour": 3},
+    "birthday_check": {"daily_at_hour": 9},
 }
 
 _RUNNING: set = set()
 _LAST_RUN: Dict[str, float] = {}
-_LAST_BACKUP_DATE: str = ""
+_LAST_DAILY: Dict[str, str] = {}
 _STARTED = False
 
 
@@ -39,6 +40,11 @@ async def execute_task(task_name: str) -> dict:
         if task_name == "daily_backup":
             backup_file = monitor_service.run_sqlite_backup()
             summary = f"Respaldo creado: {backup_file.name}"
+        elif task_name == "birthday_check":
+            from app.services import birthday_service
+
+            count = await birthday_service.send_birthday_greetings()
+            summary = f"Saludos de cumpleaños enviados: {count}"
         elif task_name == "metro_check":
             res = await script_runner.run_script("metro.py")
             if res.code != 0:
@@ -80,7 +86,6 @@ async def execute_task(task_name: str) -> dict:
 
 def _is_due(task_name: str, rule: dict, now_ts: float, now_dt: datetime) -> bool:
     """Evalúa si una tarea debe ejecutarse según su regla."""
-    global _LAST_BACKUP_DATE
     if "every" in rule:
         if now_ts - _LAST_RUN.get(task_name, 0) >= rule["every"]:
             _LAST_RUN[task_name] = now_ts
@@ -88,8 +93,8 @@ def _is_due(task_name: str, rule: dict, now_ts: float, now_dt: datetime) -> bool
         return False
     if "daily_at_hour" in rule:
         today = now_dt.date().isoformat()
-        if now_dt.hour >= rule["daily_at_hour"] and _LAST_BACKUP_DATE != today:
-            _LAST_BACKUP_DATE = today
+        if now_dt.hour >= rule["daily_at_hour"] and _LAST_DAILY.get(task_name) != today:
+            _LAST_DAILY[task_name] = today
             return True
         return False
     return False

@@ -43,7 +43,6 @@ COMMAND_CATALOG: Dict[str, Tuple[str, str, str]] = {
     "cumpleaños": ("🎂", "", "Gestionar cumpleaños"),
     "recap": ("📝", "", "Resumen de la conversación"),
     "todos": ("📣", "[mensaje]", "Mencionar a todos (admins)"),
-    "ia": ("🤖", "[texto]", "Consultar a la IA"),
     "18": ("🔞", "", "Cuenta regresiva +18"),
     "navidad": ("🎄", "", "Cuenta regresiva Navidad"),
     "añonuevo": ("🎆", "", "Cuenta regresiva Año Nuevo"),
@@ -54,7 +53,7 @@ MENU_SECTIONS: List[Tuple[str, List[str]]] = [
     ("🔎 *INFORMACIÓN*", ["noticias", "streaming", "pat", "num", "whois", "nic", "random", "analiza", "id"]),
     ("⚽ *FÚTBOL*", ["tabla", "partidos", "prox", "liga", "cliga", "clasi", "tclasi"]),
     ("🎉 *ENTRETENIMIENTO*", ["horoscopo", "chino", "chiste", "audios"]),
-    ("📋 *GRUPO Y ESTADO*", ["contador", "actividad", "ticket", "caso", "cumpleaños", "recap", "todos", "ia"]),
+    ("📋 *GRUPO Y ESTADO*", ["contador", "actividad", "ticket", "caso", "cumpleaños", "recap", "todos"]),
 ]
 
 
