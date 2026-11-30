@@ -84,6 +84,20 @@ function recordRapidActivity(senderId, now = Date.now()) {
   return { status: "warning" };
 }
 
+function resetBlacklist(senderId) {
+  if (senderId) {
+    blacklist.delete(senderId);
+    commandWindows.delete(senderId);
+    rapidActivityWindows.delete(senderId);
+    return 1;
+  }
+  const removed = blacklist.size;
+  blacklist.clear();
+  commandWindows.clear();
+  rapidActivityWindows.clear();
+  return removed;
+}
+
 module.exports = {
   BLACKLIST_DURATION_MS,
   FAST_ACTIVITY_INTERVAL_MS,
@@ -92,4 +106,5 @@ module.exports = {
   isBlacklisted,
   recordCommand,
   recordRapidActivity,
+  resetBlacklist,
 };

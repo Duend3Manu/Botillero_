@@ -8,6 +8,7 @@ const {
   isBlacklisted,
   recordCommand,
   recordRapidActivity,
+  resetBlacklist,
 } = require("../src/command-flood-guard");
 
 test("warns on the third command and blocks the next one for 30 minutes", () => {
@@ -55,4 +56,16 @@ test("does not warn when bot mentions or commands are at least one second apart"
   const senderId = "slow-activity-test";
   assert.equal(recordRapidActivity(senderId, 1000).status, "allowed");
   assert.equal(recordRapidActivity(senderId, 1000 + FAST_ACTIVITY_INTERVAL_MS).status, "allowed");
+});
+
+test("resetBlacklist frees a blocked user and clears windows", () => {
+  const senderId = "reset-blacklist-test";
+  recordCommand(senderId, 0);
+  recordCommand(senderId, 1);
+  recordCommand(senderId, 2);
+  recordCommand(senderId, 3); // queda en blacklist
+  assert.equal(isBlacklisted(senderId, 4), true);
+
+  assert.equal(resetBlacklist(senderId), 1);
+  assert.equal(isBlacklisted(senderId, 5), false);
 });
