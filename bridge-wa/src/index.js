@@ -21,7 +21,7 @@ const {
   handleToImgCommand,
   initMediaStickers,
 } = require("./media-stickers");
-const { isBlacklisted, recordCommand, recordRapidActivity } = require("./command-flood-guard");
+const { isBlacklisted, recordCommand, recordRapidActivity, resetBlacklist } = require("./command-flood-guard");
 
 const AUTH_DIR = path.resolve(__dirname, "..", "auth_info");
 
@@ -39,6 +39,23 @@ function extractText(message) {
     message.videoMessage?.caption ||
     ""
   );
+}
+
+// Comando oculto (no aparece en el menú), solo para el dueño.
+const RESET_BLACKLIST_COMMANDS = new Set([
+  "!resetblacklist",
+  "!resetflood",
+  "!unblacklist",
+  "/resetblacklist",
+]);
+
+function digitsOf(value) {
+  return String(value || "").split("@")[0].replace(/\D/g, "");
+}
+
+function isOwner(senderId) {
+  const owner = digitsOf(process.env.OWNER_ID || process.env.BOTILLERO_OWNER_ID || "");
+  return Boolean(owner) && digitsOf(senderId) === owner;
 }
 
 async function connectToWhatsApp() {
@@ -108,10 +125,23 @@ async function connectToWhatsApp() {
       const command = getExplicitCommand(text);
 
       if (isGroup && !msg.key.participant) continue;
+
+      const lowerCmd = text.toLowerCase().split(/\s+/)[0];
+      if (RESET_BLACKLIST_COMMANDS.has(lowerCmd)) {
+        if (isOwner(senderId)) {
+          const removed = resetBlacklist();
+          await sock.sendMessage(
+            chatId,
+            { text: `✅ Blacklist reseteada. Usuarios liberados: ${removed}.` },
+            { quoted: msg }
+          );
+        }
+        continue;
+      }
+
       if (isBlacklisted(senderId)) continue;
       if (msg.key.fromMe && !/^[!/]/.test(text)) continue;
 
-      const lowerCmd = text.toLowerCase().split(/\s+/)[0];
       const floodStatuses = [];
       if (command) {
         floodStatuses.push(recordRapidActivity(senderId));
