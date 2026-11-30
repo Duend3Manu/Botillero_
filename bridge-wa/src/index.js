@@ -22,6 +22,7 @@ const {
   initMediaStickers,
 } = require("./media-stickers");
 const { isBlacklisted, recordCommand, recordRapidActivity, resetBlacklist } = require("./command-flood-guard");
+const { isOwner } = require("./owner");
 
 const AUTH_DIR = path.resolve(__dirname, "..", "auth_info");
 
@@ -48,15 +49,6 @@ const RESET_BLACKLIST_COMMANDS = new Set([
   "!unblacklist",
   "/resetblacklist",
 ]);
-
-function digitsOf(value) {
-  return String(value || "").split("@")[0].replace(/\D/g, "");
-}
-
-function isOwner(senderId) {
-  const owner = digitsOf(process.env.OWNER_ID || process.env.BOTILLERO_OWNER_ID || "");
-  return Boolean(owner) && digitsOf(senderId) === owner;
-}
 
 async function connectToWhatsApp() {
   const baileys = await getBaileys();
@@ -126,9 +118,10 @@ async function connectToWhatsApp() {
 
       if (isGroup && !msg.key.participant) continue;
 
+      const owner = isOwner(senderId);
       const lowerCmd = text.toLowerCase().split(/\s+/)[0];
       if (RESET_BLACKLIST_COMMANDS.has(lowerCmd)) {
-        if (isOwner(senderId)) {
+        if (owner) {
           const removed = resetBlacklist();
           await sock.sendMessage(
             chatId,
@@ -139,11 +132,12 @@ async function connectToWhatsApp() {
         continue;
       }
 
-      if (isBlacklisted(senderId)) continue;
+      // El dueño nunca entra en blacklist ni cuenta para el flood.
+      if (!owner && isBlacklisted(senderId)) continue;
       if (msg.key.fromMe && !/^[!/]/.test(text)) continue;
 
       const floodStatuses = [];
-      if (command) {
+      if (command && !owner) {
         floodStatuses.push(recordRapidActivity(senderId));
         floodStatuses.push(recordCommand(senderId));
       }
