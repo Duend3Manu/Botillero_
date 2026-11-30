@@ -46,6 +46,8 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start-v2-dev.ps1
   npm start
   ```
   *(La primera vez mostrará un QR en consola para vincular WhatsApp; la sesión queda guardada en `bridge-wa/auth_info/`).*
+  Los comandos muestran una reacción de espera y una confirmación; los audios se envían como archivos de audio y mencionar `bot` activa una respuesta del asistente.
+  Los comandos `!ping` y `/ping` muestran el estado del bot, WhatsApp, RAM, CPU, disco, sistema operativo, tráfico, tiempo desde cada reinicio y antigüedad de la imagen Docker. El ánimo cambia según el uso de memoria y el tiempo activo/desde la actualización.
 
 ---
 
@@ -81,7 +83,9 @@ Para levantar TODA la pila (cerebro + puente + n8n) en contenedores:
 ```powershell
 cd c:\bots\botillero
 docker compose up -d --build
-# El QR de WhatsApp aparece en los logs del puente:
+# Abre el QR de WhatsApp en el navegador:
+start http://localhost:3001/qr
+# También puedes verlo en los logs:
 docker compose logs -f bridge
 ```
 

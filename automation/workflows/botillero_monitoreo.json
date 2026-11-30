@@ -81,6 +81,33 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [460, 600]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "cronExpression", "expression": "0 9 * * *" }]
+        }
+      },
+      "name": "Diario 09:00 (Cumpleaños)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 800]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.BOTILLERO_BRAIN_URL}}/api/v1/tasks/run/birthday_check",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "X-Botillero-Token", "value": "={{$env.BOTILLERO_INTERNAL_TOKEN}}" }
+          ]
+        }
+      },
+      "name": "FastAPI Birthday Check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 800]
     }
   ],
   "connections": {
@@ -92,6 +119,9 @@
     },
     "Diario 03:00 (Backup)": {
       "main": [[{ "node": "FastAPI Daily Backup", "type": "main", "index": 0 }]]
+    },
+    "Diario 09:00 (Cumpleaños)": {
+      "main": [[{ "node": "FastAPI Birthday Check", "type": "main", "index": 0 }]]
     }
   },
   "active": false

@@ -26,18 +26,20 @@ def get_countdown(command: str) -> str:
     """Calcula días restantes para 18 de septiembre, Navidad o Año Nuevo."""
     now = datetime.now(SANTIAGO_TZ)
     targets = {
-        "18": (9, 18, "🇨🇱 ¡para el 18 de Septiembre!"),
-        "navidad": (12, 25, "🎄 ¡para Navidad!"),
-        "añonuevo": (1, 1, "🎆 ¡para Año Nuevo!"),
+        "18": (9, 18, "🇨🇱 ¡para el 18 de Septiembre!", "🇨🇱 ¡Feliz 18 de Septiembre! 🎉"),
+        "navidad": (12, 25, "🎄 ¡para Navidad!", "🎄 ¡Feliz Navidad! 🎁"),
+        "añonuevo": (1, 1, "🎆 ¡para Año Nuevo!", "🎆 ¡Feliz Año Nuevo! 🥳"),
     }
-    month, day, label = targets[command]
+    month, day, label, greeting = targets[command]
     year = now.year
     target_dt = datetime(year, month, day, tzinfo=SANTIAGO_TZ)
     if target_dt.date() < now.date():
         target_dt = datetime(year + 1, month, day, tzinfo=SANTIAGO_TZ)
     days_left = (target_dt.date() - now.date()).days
     if days_left == 0:
-        return f"🥳 ¡Hoy es el día! {label}"
+        return greeting
+    if days_left == 1:
+        return f"⏳ ¡Falta *1* día {label}"
     return f"⏳ Faltan *{days_left}* días {label}"
 
 

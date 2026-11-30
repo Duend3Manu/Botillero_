@@ -16,6 +16,7 @@ RUN pip install --no-cache-dir -r /app/brain/requirements.txt
 # Código del cerebro (incluye brain/scripts/python)
 COPY brain/ /app/brain/
 COPY office-3d/ /app/office-3d/
+RUN date -u +"%Y-%m-%dT%H:%M:%SZ" > /app/.botillero-build-timestamp
 
 EXPOSE 8000
 CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

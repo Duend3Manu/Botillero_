@@ -2,7 +2,10 @@
 
 from unittest.mock import AsyncMock, patch
 import pytest
+from app.services import command_router
 from app.services.command_router import (
+    BOT_MENTION_RESPONSES,
+    ONCE_MENTION_RESPONSE,
     build_menu,
     command_help,
     parse_command,
@@ -20,6 +23,8 @@ def test_parse_command_handles_aliases_and_phrases() -> None:
     assert parse_command("!selecciontabla") == ("tclasi", "")
     assert parse_command("!seleccionpartidos") == ("clasi", "")
     assert parse_command("!grupos") == ("cliga", "")
+    assert parse_command("!año nuevo") == ("añonuevo", "nuevo")
+    assert parse_command("!anio") == ("añonuevo", "")
 
 
 @pytest.mark.anyio
@@ -119,6 +124,58 @@ async def test_horoscope_returns_image_media() -> None:
 
 
 @pytest.mark.anyio
+async def test_audio_command_returns_audio_media() -> None:
+    with patch(
+        "app.services.command_router.audio_service.find_audio_paths",
+        return_value=["/app/mp3/caballo.mp3"],
+    ), patch(
+        "app.services.command_router.audio_service.get_audio_reaction",
+        return_value="🏳️‍🌈",
+    ):
+        result = await route_command_full("/caballo")
+
+    assert result is not None
+    assert result.media_type == "audio"
+    assert result.media_path == "/app/mp3/caballo.mp3"
+    assert result.media_paths == ["/app/mp3/caballo.mp3"]
+    assert result.reaction == "🏳️‍🌈"
+
+
+@pytest.mark.anyio
+async def test_bot_mention_returns_a_personality_reply() -> None:
+    result = await route_command_full("oye bot, ¿estás ahí?")
+
+    assert result is not None
+    assert result.reply_text in BOT_MENTION_RESPONSES
+    assert result.reaction == "🤡"
+
+
+@pytest.mark.anyio
+async def test_bot_mention_does_not_repeat_until_all_phrases_have_been_used(monkeypatch) -> None:
+    monkeypatch.setattr(command_router, "_bot_mention_responses_remaining", [])
+    monkeypatch.setattr(command_router, "_last_bot_mention_response", None)
+    monkeypatch.setattr(command_router.random, "shuffle", lambda responses: None)
+
+    replies = []
+    for _ in range(len(set(BOT_MENTION_RESPONSES)) + 1):
+        result = await route_command_full("oye bot", chat_id="test-group")
+        assert result is not None
+        replies.append(result.reply_text)
+
+    assert len(set(replies[:-1])) == len(set(BOT_MENTION_RESPONSES))
+    assert replies[-1] != replies[-2]
+
+
+@pytest.mark.anyio
+async def test_once_mention_returns_the_legacy_style_reaction() -> None:
+    result = await route_command_full("once")
+
+    assert result is not None
+    assert result.reply_text == ONCE_MENTION_RESPONSE
+    assert result.reaction == "😂"
+
+
+@pytest.mark.anyio
 async def test_whois_normalizes_url() -> None:
     fake_result = ScriptResult(code=0, stdout="Análisis OK", stderr="", duration_ms=10)
     with patch(
@@ -128,3 +185,21 @@ async def test_whois_normalizes_url() -> None:
 
     assert reply == "Análisis OK"
     mock_run.assert_awaited_once_with("net_analyzer.py", ["google.cl"], timeout_seconds=45)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize("command", ["!ping", "/ping"])
+async def test_ping_aliases_include_whatsapp_connection(command: str) -> None:
+    with patch(
+        "app.services.command_router.status_service.get_ping_status",
+        return_value="Estado detallado",
+    ) as mock_status:
+        result = await route_command_full(
+            command,
+            whatsapp_connected=True,
+            bridge_uptime_seconds=3600,
+        )
+
+    assert result is not None
+    assert result.reply_text == "Estado detallado"
+    mock_status.assert_called_once_with(True, bridge_uptime_seconds=3600)

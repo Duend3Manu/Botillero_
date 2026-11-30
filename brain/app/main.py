@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from app.api.v1.ai import router as ai_router
 from app.api.v1.monitor import router as monitor_router
 from app.api.v1.office import router as office_router
 from app.api.v1.tasks import router as tasks_router
@@ -48,6 +49,7 @@ app.include_router(monitor_router, prefix="/api/v1")
 app.include_router(whatsapp_router, prefix="/api/v1")
 app.include_router(tasks_router, prefix="/api/v1")
 app.include_router(office_router, prefix="/api/v1")
+app.include_router(ai_router, prefix="/api/v1")
 
 office_dir = PROJECT_ROOT / "office-3d"
 if office_dir.exists():

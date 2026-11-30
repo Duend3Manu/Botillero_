@@ -2,7 +2,7 @@
 
 const DEFAULT_BRAIN_URL = process.env.BOTILLERO_BRAIN_URL || "http://127.0.0.1:8000";
 const INTERNAL_TOKEN = process.env.BOTILLERO_INTERNAL_TOKEN || "dev-change-me";
-const TIMEOUT_MS = Number(process.env.BRAIN_TIMEOUT_MS || 10000);
+const TIMEOUT_MS = Number(process.env.BRAIN_TIMEOUT_MS || 60000);
 
 /**
  * Envía un evento de WhatsApp al cerebro central (FastAPI).

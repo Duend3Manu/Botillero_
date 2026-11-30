@@ -63,3 +63,31 @@ def get_todays_birthdays(db_path: Optional[Path] = None) -> List[dict]:
             (now.day, now.month),
         ).fetchall()
     return [dict(r) for r in rows]
+
+
+async def send_birthday_greetings(db_path: Optional[Path] = None) -> int:
+    """Envía un saludo a quienes cumplen años hoy, etiquetándolos."""
+    from app.config import settings
+    import httpx
+
+    rows = get_todays_birthdays(db_path)
+    sent = 0
+    async with httpx.AsyncClient(timeout=8.0) as client:
+        for row in rows:
+            chat_id = row.get("groupId") or settings.notification_group_id
+            if not chat_id:
+                continue
+            user_id = row["userId"]
+            tag = user_id.split("@")[0]
+            text = f"🎂 ¡Feliz cumpleaños @{tag}! 🎉🥳\n\nQue tengas un gran día. 🎈"
+            try:
+                resp = await client.post(
+                    f"{settings.bridge_url}/send",
+                    headers={"X-Botillero-Token": settings.internal_token},
+                    json={"chat_id": chat_id, "text": text, "mentions": [user_id]},
+                )
+                if resp.status_code == 200:
+                    sent += 1
+            except Exception:
+                continue
+    return sent

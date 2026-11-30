@@ -28,6 +28,18 @@ class Settings(BaseSettings):
         default="gemini-2.5-flash",
         validation_alias=AliasChoices("GEMINI_MODEL", "BOTILLERO_GEMINI_MODEL"),
     )
+    groq_api_key: str = Field(
+        default="",
+        validation_alias=AliasChoices("GROQ_API_KEY", "BOTILLERO_GROQ_API_KEY"),
+    )
+    groq_model: str = Field(
+        default="openai/gpt-oss-120b",
+        validation_alias=AliasChoices("GROQ_MODEL", "BOTILLERO_GROQ_MODEL"),
+    )
+    groq_commands: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("GROQ_COMMANDS", "BOTILLERO_GROQ_COMMANDS"),
+    )
     bridge_url: str = Field(
         default="http://127.0.0.1:3001",
         validation_alias=AliasChoices("BOTILLERO_BRIDGE_URL"),
