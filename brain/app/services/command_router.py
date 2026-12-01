@@ -133,9 +133,6 @@ ALIASES: Dict[str, str] = {
     "anonuevo": "añonuevo",
     "año nuevo": "añonuevo",
     "tel": "num",
-    "precio": "oferta",
-    "desc": "oferta",
-    "producto": "oferta",
 }
 
 SIMPLE_SCRIPT_MAP: Dict[str, Tuple[str, List[str]]] = {
@@ -388,9 +385,6 @@ async def route_command(
 
     if command == "kast":
         return await extras_service.get_kast()
-
-    if command == "oferta":
-        return await extras_service.get_deals(args)
 
     if command in SIMPLE_SCRIPT_MAP:
         script_name, fixed_args = SIMPLE_SCRIPT_MAP[command]

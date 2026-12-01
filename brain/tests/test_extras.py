@@ -33,29 +33,6 @@ async def test_id_and_pat_commands() -> None:
 
 
 @pytest.mark.anyio
-async def test_nic_validation_and_deals() -> None:
+async def test_nic_validation() -> None:
     bad_nic = await route_command("!nic google.com")
     assert ".cl" in bad_nic
-
-    mock_resp = MagicMock()
-    mock_resp.json.return_value = {
-        "results": [
-            {
-                "product_entries": [
-                    {
-                        "product": {"name": "SSD NVMe 1TB"},
-                        "metadata": {"prices_per_currency": [{"offer_price": 59990}]},
-                    }
-                ]
-            }
-        ]
-    }
-    mock_resp.raise_for_status.return_value = None
-
-    mock_client = AsyncMock()
-    mock_client.__aenter__.return_value.get.return_value = mock_resp
-
-    with patch("httpx.AsyncClient", return_value=mock_client):
-        deals = await route_command("!oferta ssd")
-        assert "SSD NVMe 1TB" in deals
-        assert "59.990" in deals
