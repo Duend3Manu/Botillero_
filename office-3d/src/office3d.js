@@ -688,8 +688,22 @@ function pickTarget(a) {
 function updateAgents(dt, now) {
   for (const a of agents.values()) {
     const g = a.group;
+    const working = a.data?.status === "working" && !a.cfg.director;
 
-    if (a.state === "idle") {
+    if (working) {
+      // Va a su puesto y se sienta frente al monitor.
+      const desk = a.cfg.pos;
+      const target = new THREE.Vector3(desk[0], 0, desk[2] + 0.75);
+      if (g.position.distanceTo(target) > 0.08) {
+        const dir = target.clone().sub(g.position).normalize();
+        g.position.addScaledVector(dir, dt * 1.4);
+        g.rotation.y = Math.atan2(dir.x, dir.z);
+        g.position.y = Math.abs(Math.sin(now * 9)) * 0.04;
+      } else {
+        g.position.y = -0.12;
+        g.rotation.y = Math.PI;
+      }
+    } else if (a.state === "idle") {
       if (now > a.idleUntil) {
         pickTarget(a);
         a.state = "walk";
@@ -843,6 +857,17 @@ canvas.addEventListener("click", (ev) => {
   }
   tooltip.innerHTML = `<strong>${a.cfg.name}</strong> <span class="badge ${a.data?.status || "idle"}">${a.data?.status || "idle"}</span><br>${a.cfg.role}<br>${a.data?.current_task || "Sin tarea"}`;
   tooltip.classList.remove("hidden");
+
+  // Enfocar al agente: la cámara orbita a su alrededor.
+  controls.target.copy(a.group.position).setY(1.0);
+});
+
+// Esc vuelve a la vista general
+window.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    controls.target.set(0, 1.2, 0);
+    tooltip.classList.add("hidden");
+  }
 });
 
 // --- Conexión con la API de FastAPI ---
