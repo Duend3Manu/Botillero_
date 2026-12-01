@@ -94,9 +94,49 @@ def get_last_activity(group_id: str, target: str, db_path: Optional[Path] = None
     return f"👀 *{row['name']}* estuvo activo hace {days} días 👻"
 
 
+def sync_legacy_json(db_path: Optional[Path] = None) -> None:
+    """Importa ticket.json / casos.json (v1) a SQLite de forma idempotente."""
+    import json
+    from app.config import PROJECT_ROOT, settings
+
+    if not settings.legacy_json_sync:
+        return
+
+    def _load(path: Path):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            return data if isinstance(data, list) else []
+        except Exception:
+            return []
+
+    casos = _load(PROJECT_ROOT / "casos.json")
+    tickets = _load(PROJECT_ROOT / "ticket.json")
+    if not casos and not tickets:
+        return
+    with db_session(db_path) as conn:
+        for item in casos:
+            desc = (item.get("descripcion") or "").strip()
+            link = (item.get("enlace") or "").strip()
+            if desc and link:
+                conn.execute(
+                    "INSERT OR IGNORE INTO casos (descripcion, enlace) VALUES (?, ?)",
+                    (desc, link),
+                )
+        for item in tickets:
+            text = (item.get("text") or "").strip()
+            if not text:
+                continue
+            created = item.get("createdAt") or item.get("created_at") or ""
+            conn.execute(
+                "INSERT OR IGNORE INTO tickets (text, resolved, created_at) VALUES (?, ?, ?)",
+                (text, 1 if item.get("resolved") else 0, created),
+            )
+
+
 def handle_ticket_command(args: str, db_path: Optional[Path] = None) -> str:
     """Gestiona !ticket (listar, agregar o resolver)."""
     init_db(db_path)
+    sync_legacy_json(db_path)
     parts = args.strip().split(maxsplit=1)
     action = parts[0].lower() if parts else ""
 
@@ -133,6 +173,7 @@ def handle_ticket_command(args: str, db_path: Optional[Path] = None) -> str:
 def handle_caso_command(args: str, db_path: Optional[Path] = None) -> str:
     """Devuelve un caso aleatorio o busca por texto en SQLite."""
     init_db(db_path)
+    sync_legacy_json(db_path)
     query = args.strip()
     with db_session(db_path) as conn:
         if query:
