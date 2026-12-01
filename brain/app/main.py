@@ -17,10 +17,11 @@ from app.services import offivo_service, scheduler_service
 
 
 async def _offivo_loop() -> None:
-    """Escribe el estado de los agentes en agents.json para la oficina offivo."""
+    """Escribe agents.json y data.json para la oficina offivo."""
     while True:
         try:
             offivo_service.write_agents_file()
+            offivo_service.write_data_file()
         except Exception:
             pass
         await asyncio.sleep(5)

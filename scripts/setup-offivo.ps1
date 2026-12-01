@@ -12,6 +12,14 @@ if (Test-Path (Join-Path $target "server.py")) {
 
 git clone --depth 1 https://github.com/HaaaZHaaaZ/oficina-agentes-3d.git $target
 
+# Archivos que el cerebro mantiene actualizados (deben existir antes del up).
+$dataDir = Join-Path $root "offivo_data"
+New-Item -ItemType Directory -Force -Path $dataDir | Out-Null
+foreach ($name in @("agents.json", "data.json")) {
+    $p = Join-Path $dataDir $name
+    if (-not (Test-Path $p)) { Set-Content -Path $p -Value "{}" -Encoding UTF8 }
+}
+
 Write-Host ""
 Write-Host "Listo. Para levantar la oficina offivo:" -ForegroundColor Cyan
 Write-Host "  docker compose --profile offivo up -d --build"

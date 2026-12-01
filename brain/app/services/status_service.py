@@ -158,6 +158,51 @@ def get_system_stats() -> dict:
     return stats
 
 
+def get_server_metrics() -> dict:
+    """Métricas para el panel 'Servidor' de la oficina offivo."""
+    try:
+        load = [round(x, 2) for x in os.getloadavg()]
+    except (AttributeError, OSError):
+        load = []
+    cpus = os.cpu_count() or 1
+
+    mem = _read_memory_stats()
+    mem_used = mem_total = 0
+    if mem:
+        mem_used, mem_total = mem[0], mem[1]
+
+    swap_used = swap_total = 0
+    meminfo = _read_text(Path("/proc/meminfo"))
+    if meminfo:
+        values = {}
+        for line in meminfo.splitlines():
+            parts = line.split()
+            if len(parts) >= 2 and parts[1].isdigit():
+                values[parts[0].rstrip(":")] = int(parts[1]) * 1024
+        swap_total = values.get("SwapTotal", 0)
+        swap_used = max(0, swap_total - values.get("SwapFree", 0))
+
+    disk = _read_disk_usage()
+    disk_used = disk_total = 0
+    if disk:
+        disk_used, disk_total = disk
+
+    uptime = _read_system_uptime() or 0
+
+    return {
+        "load": load,
+        "cpus": cpus,
+        "mem_used_mb": round(mem_used / 1048576, 1),
+        "mem_total_mb": round(mem_total / 1048576, 1),
+        "swap_used_mb": round(swap_used / 1048576, 1),
+        "swap_total_mb": round(swap_total / 1048576, 1),
+        "disk_used_gb": round(disk_used / 1073741824, 1),
+        "disk_total_gb": round(disk_total / 1073741824, 1),
+        "uptime_h": round(uptime / 3600, 1),
+        "containers": [],
+    }
+
+
 def _read_system_uptime() -> Optional[float]:
     if sys.platform == "win32":
         get_tick_count = ctypes.windll.kernel32.GetTickCount64

@@ -52,6 +52,10 @@ class Settings(BaseSettings):
         default=PROJECT_ROOT / "offivo_data" / "agents.json",
         validation_alias=AliasChoices("OFFIVO_AGENTS_PATH", "BOTILLERO_OFFIVO_AGENTS_PATH"),
     )
+    offivo_data_path: Path = Field(
+        default=PROJECT_ROOT / "offivo_data" / "data.json",
+        validation_alias=AliasChoices("OFFIVO_DATA_PATH", "BOTILLERO_OFFIVO_DATA_PATH"),
+    )
     bridge_url: str = Field(
         default="http://127.0.0.1:3001",
         validation_alias=AliasChoices("BOTILLERO_BRIDGE_URL"),
