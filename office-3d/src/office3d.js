@@ -37,11 +37,12 @@ const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0x070b14, 26, 60);
 
 const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 100);
-camera.position.set(7, 9.5, 14);
+camera.position.set(8, 9, 13);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.target.set(0, 1.2, 0);
+// Todo gira en torno al artífice: BoTillero (Director General).
+controls.target.set(0, 1.2, -4.6);
 controls.maxPolarAngle = Math.PI / 2.2;
 controls.minDistance = 8;
 controls.maxDistance = 30;
@@ -634,6 +635,53 @@ for (const cfg of PET_CONFIGS) {
   });
 }
 
+// --- El artífice: plataforma, halo y cartel de BoTillero ---
+const directorPos = new THREE.Vector3(0, 0, -4.6);
+
+const podium = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.9, 1.05, 0.12, 32),
+  new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+);
+podium.position.set(directorPos.x, 0.06, directorPos.z);
+podium.receiveShadow = true;
+scene.add(podium);
+
+const haloMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24 });
+const halo = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.04, 8, 40), haloMat);
+halo.rotation.x = -Math.PI / 2;
+halo.position.set(directorPos.x, 0.16, directorPos.z);
+scene.add(halo);
+
+function bannerTexture() {
+  const c = document.createElement("canvas");
+  c.width = 512;
+  c.height = 160;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#0b1220";
+  ctx.fillRect(0, 0, 512, 160);
+  ctx.strokeStyle = "#f59e0b";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(8, 8, 496, 144);
+  ctx.fillStyle = "#fbbf24";
+  ctx.font = "bold 64px system-ui, sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText("BoTillero", 256, 66);
+  ctx.fillStyle = "#67e8f9";
+  ctx.font = "bold 28px system-ui, sans-serif";
+  ctx.fillText("DIRECTOR GENERAL · ARTÍFICE", 256, 120);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+const banner = new THREE.Mesh(
+  new THREE.PlaneGeometry(2.8, 0.9),
+  new THREE.MeshBasicMaterial({ map: bannerTexture() })
+);
+banner.position.set(-2.0, 3.4, -7.54);
+scene.add(banner);
+
 // --- Arcos de monitoreo: el Director conectado a cada subagente ---
 const arcs = [];
 {
@@ -809,6 +857,7 @@ function animate() {
   updateAgents(dt, now);
   updatePets(dt, now);
   updateArcs();
+  halo.rotation.z += dt * 0.6;
   for (const a of agents.values()) {
     updateBubbleText(a, now);
     positionBubble(a);
