@@ -116,6 +116,89 @@ for (const cfg of AGENTS) {
   if (!cfg.director) buildDesk([cfg.pos[0], cfg.pos[2]]);
 }
 
+// --- Ambientación ---
+function buildRug(x, z) {
+  const rug = new THREE.Mesh(
+    new THREE.CircleGeometry(2.4, 40),
+    new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.95 })
+  );
+  rug.rotation.x = -Math.PI / 2;
+  rug.position.set(x, 0.02, z);
+  rug.receiveShadow = true;
+  scene.add(rug);
+}
+
+function buildPlant(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  const pot = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.18, 0.14, 0.3, 10),
+    new THREE.MeshStandardMaterial({ color: 0x9a3412, roughness: 0.8 })
+  );
+  pot.position.y = 0.15;
+  pot.castShadow = true;
+  g.add(pot);
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.7 });
+  for (let i = 0; i < 5; i++) {
+    const leaf = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.5, 6), leafMat);
+    const angle = (i / 5) * Math.PI * 2;
+    leaf.position.set(Math.cos(angle) * 0.08, 0.55, Math.sin(angle) * 0.08);
+    leaf.rotation.z = Math.cos(angle) * 0.4;
+    leaf.rotation.x = Math.sin(angle) * 0.4;
+    g.add(leaf);
+  }
+  scene.add(g);
+}
+
+function buildWaterCooler(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(0.4, 0.9, 0.4),
+    new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.6 })
+  );
+  body.position.y = 0.45;
+  body.castShadow = true;
+  g.add(body);
+  const jug = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.16, 0.16, 0.34, 12),
+    new THREE.MeshStandardMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.6 })
+  );
+  jug.position.y = 1.05;
+  g.add(jug);
+  scene.add(g);
+}
+
+function buildShelf(x, z) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  const wood = new THREE.MeshStandardMaterial({ color: 0x44403c, roughness: 0.8 });
+  const bookColors = [0xef4444, 0x22c55e, 0x3b82f6];
+  for (const y of [0.4, 0.9, 1.4]) {
+    const board = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.06, 0.35), wood);
+    board.position.y = y;
+    board.castShadow = true;
+    g.add(board);
+    for (let i = 0; i < 3; i++) {
+      const book = new THREE.Mesh(
+        new THREE.BoxGeometry(0.1, 0.3, 0.24),
+        new THREE.MeshStandardMaterial({ color: bookColors[i], roughness: 0.7 })
+      );
+      book.position.set(-0.4 + i * 0.14, y + 0.18, 0);
+      g.add(book);
+    }
+  }
+  scene.add(g);
+}
+
+buildRug(0, 0);
+buildPlant(-7, -5.6);
+buildPlant(7, -5.6);
+buildPlant(-7, 5.6);
+buildPlant(7, 5.6);
+buildWaterCooler(-7, 2.6);
+buildShelf(0, 6.0);
+
 // --- Avatares robot-humanito ---
 function buildAvatar(config) {
   const g = new THREE.Group();
@@ -244,6 +327,100 @@ for (const cfg of AGENTS) {
   });
 }
 
+// --- Mascotas de la oficina ---
+function buildDog() {
+  const g = new THREE.Group();
+  const fur = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.8 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.8 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.22), fur);
+  body.position.y = 0.36;
+  body.castShadow = true;
+  g.add(body);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 0.2), fur);
+  head.position.set(0, 0.48, 0.2);
+  head.castShadow = true;
+  g.add(head);
+  const snout = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 0.12), dark);
+  snout.position.set(0, 0.44, 0.33);
+  g.add(snout);
+  for (const dx of [-0.07, 0.07]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.12, 6), fur);
+    ear.position.set(dx, 0.6, 0.18);
+    g.add(ear);
+  }
+  for (const dx of [-0.14, 0.14]) {
+    for (const dz of [-0.08, 0.08]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.24, 6), dark);
+      leg.position.set(dx, 0.12, dz);
+      g.add(leg);
+    }
+  }
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.02, 0.2, 6), fur);
+  tail.position.set(0, 0.46, -0.2);
+  tail.rotation.x = 0.6;
+  g.add(tail);
+  return g;
+}
+
+function buildCat() {
+  const g = new THREE.Group();
+  const fur = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.85 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.18), fur);
+  body.position.y = 0.28;
+  body.castShadow = true;
+  g.add(body);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 12), fur);
+  head.position.set(0, 0.4, 0.15);
+  head.castShadow = true;
+  g.add(head);
+  for (const dx of [-0.06, 0.06]) {
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.1, 5), fur);
+    ear.position.set(dx, 0.5, 0.13);
+    g.add(ear);
+  }
+  const eyeMat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+  for (const dx of [-0.04, 0.04]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 6), eyeMat);
+    eye.position.set(dx, 0.42, 0.25);
+    g.add(eye);
+  }
+  for (const dx of [-0.1, 0.1]) {
+    for (const dz of [-0.06, 0.06]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.16, 6), dark);
+      leg.position.set(dx, 0.08, dz);
+      g.add(leg);
+    }
+  }
+  const tail = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.015, 0.26, 6), fur);
+  tail.position.set(0, 0.36, -0.15);
+  tail.rotation.x = -0.4;
+  g.add(tail);
+  return g;
+}
+
+const PET_CONFIGS = [
+  { id: "dog", color: 0xb45309, pos: [-2.4, 0, -2.2], radius: 2.6, speed: 0.9, build: buildDog },
+  { id: "cat", color: 0x94a3b8, pos: [2.6, 0, 2.4], radius: 2.6, speed: 1.0, build: buildCat },
+];
+
+const pets = [];
+for (const cfg of PET_CONFIGS) {
+  const group = cfg.build();
+  group.position.set(cfg.pos[0], 0, cfg.pos[2]);
+  scene.add(group);
+  pets.push({
+    cfg,
+    group,
+    state: "idle",
+    idleUntil: performance.now() / 1000 + Math.random() * 2,
+    target: new THREE.Vector3(cfg.pos[0], 0, cfg.pos[2]),
+    trail: new Trail(cfg.color),
+    lastTrailAt: 0,
+    lastPos: group.position.clone(),
+  });
+}
+
 // --- Animación ---
 const clock = new THREE.Clock();
 
@@ -295,6 +472,44 @@ function updateAgents(dt, now) {
   }
 }
 
+function updatePets(dt, now) {
+  for (const p of pets) {
+    const g = p.group;
+
+    if (p.state === "idle") {
+      if (now > p.idleUntil) {
+        const [x, , z] = p.cfg.pos;
+        p.target.set(
+          x + (Math.random() * 2 - 1) * p.cfg.radius,
+          0,
+          z + (Math.random() * 2 - 1) * p.cfg.radius
+        );
+        p.state = "walk";
+      }
+    } else {
+      const dist = g.position.distanceTo(p.target);
+      if (dist < 0.1) {
+        p.state = "idle";
+        p.idleUntil = now + 500 + Math.random() * 1800;
+      } else {
+        const dir = p.target.clone().sub(g.position).normalize();
+        g.position.addScaledVector(dir, dt * p.cfg.speed);
+        g.rotation.y = Math.atan2(dir.x, dir.z);
+        g.position.y = Math.abs(Math.sin(now * 7)) * 0.02;
+      }
+    }
+
+    g.position.x = THREE.MathUtils.clamp(g.position.x, -7.2, 7.2);
+    g.position.z = THREE.MathUtils.clamp(g.position.z, -6.4, 6.4);
+
+    if (now - p.lastTrailAt > 0.2 && g.position.distanceTo(p.lastPos) > 0.02) {
+      p.trail.push(g.position);
+      p.lastTrailAt = now;
+      p.lastPos.copy(g.position);
+    }
+  }
+}
+
 function updateBubbleText(a, now) {
   const task = a.data?.current_task;
   if (task && task !== a.message) {
@@ -327,6 +542,7 @@ function animate() {
   const now = performance.now() / 1000;
 
   updateAgents(dt, now);
+  updatePets(dt, now);
   for (const a of agents.values()) {
     updateBubbleText(a, now);
     positionBubble(a);
