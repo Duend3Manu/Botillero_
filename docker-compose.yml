@@ -16,6 +16,8 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     volumes:
+      - ./ticket.json:/app/ticket.json
+      - ./casos.json:/app/casos.json
       - ./messages.db:/app/messages.db
       - ./backups:/app/backups
       - ./mp3:/app/mp3

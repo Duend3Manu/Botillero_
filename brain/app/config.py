@@ -40,6 +40,10 @@ class Settings(BaseSettings):
         default=True,
         validation_alias=AliasChoices("GROQ_COMMANDS", "BOTILLERO_GROQ_COMMANDS"),
     )
+    legacy_json_sync: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("LEGACY_JSON_SYNC", "BOTILLERO_LEGACY_JSON_SYNC"),
+    )
     bridge_url: str = Field(
         default="http://127.0.0.1:3001",
         validation_alias=AliasChoices("BOTILLERO_BRIDGE_URL"),

@@ -15,4 +15,5 @@ def _isolate_db(tmp_path, monkeypatch):
     db_file = tmp_path / "test_messages.db"
     monkeypatch.setattr(settings, "db_path", db_file)
     monkeypatch.setattr(settings, "groq_commands", False)
+    monkeypatch.setattr(settings, "legacy_json_sync", False)
     yield db_file
