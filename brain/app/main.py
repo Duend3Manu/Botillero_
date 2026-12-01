@@ -1,5 +1,6 @@
 """Punto de entrada de FastAPI para BoTillero 2.0."""
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Request
@@ -12,14 +13,26 @@ from app.api.v1.tasks import router as tasks_router
 from app.api.v1.whatsapp import router as whatsapp_router
 from app.config import PROJECT_ROOT, settings
 from app.core.schemas import ApiResponse
-from app.services import scheduler_service
+from app.services import offivo_service, scheduler_service
+
+
+async def _offivo_loop() -> None:
+    """Escribe el estado de los agentes en agents.json para la oficina offivo."""
+    while True:
+        try:
+            offivo_service.write_agents_file()
+        except Exception:
+            pass
+        await asyncio.sleep(5)
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    """Inicia el scheduler interno (opcional) al arrancar el cerebro."""
+    """Inicia el scheduler interno (opcional) y el puente de offivo."""
     if settings.internal_scheduler:
         scheduler_service.start()
+    if settings.offivo_enabled:
+        asyncio.create_task(_offivo_loop())
     yield
 
 

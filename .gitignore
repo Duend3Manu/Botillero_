@@ -45,3 +45,7 @@ bridge-wa/auth_info/
 brain/__pycache__/
 brain/.pytest_cache/
 automation/.env
+
+# Oficina offivo (clonada con scripts/setup-offivo.ps1) y su estado
+offivo/
+offivo_data/
