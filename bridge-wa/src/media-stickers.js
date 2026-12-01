@@ -187,11 +187,18 @@ async function extractOpus(buffer) {
  * Convierte una imagen, GIF o video (directo o citado) en sticker.
  * Si el video trae audio y el Baileys soporta sound stickers, lo envía con sonido.
  */
-async function handleStickerCommand(sock, msg) {
+async function handleStickerCommand(sock, msg, getLastMedia) {
   const chatId = msg.key.remoteJid;
   const quoted = getQuotedTarget(msg);
   const direct = detectKind(msg.message);
-  const target = direct ? msg : quoted && detectKind(quoted.message) ? quoted : null;
+  const cached = typeof getLastMedia === "function" ? getLastMedia() : null;
+  const target = direct
+    ? msg
+    : quoted && detectKind(quoted.message)
+      ? quoted
+      : cached && detectKind(cached.message)
+        ? cached
+        : null;
   const detected = target ? detectKind(target.message) : null;
 
   if (!target || !detected) {
@@ -249,11 +256,18 @@ async function handleStickerCommand(sock, msg) {
 /**
  * Envía el sticker como paquete "BoTillero" (nombre + creador visibles).
  */
-async function handleStickerPackCommand(sock, msg) {
+async function handleStickerPackCommand(sock, msg, getLastMedia) {
   const chatId = msg.key.remoteJid;
   const quoted = getQuotedTarget(msg);
   const direct = detectKind(msg.message);
-  const target = direct ? msg : quoted && detectKind(quoted.message) ? quoted : null;
+  const cached = typeof getLastMedia === "function" ? getLastMedia() : null;
+  const target = direct
+    ? msg
+    : quoted && detectKind(quoted.message)
+      ? quoted
+      : cached && detectKind(cached.message)
+        ? cached
+        : null;
   const detected = target ? detectKind(target.message) : null;
 
   if (!target || !detected) {

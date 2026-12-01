@@ -16,6 +16,7 @@ const {
   sendAudioReply,
 } = require("./message-feedback");
 const {
+  detectKind,
   handleStickerCommand,
   handleStickerPackCommand,
   handleToImgCommand,
@@ -30,6 +31,19 @@ let currentSocket = null;
 let currentQr = null;
 let connected = false;
 let reconnectAttempts = 0;
+
+// Última imagen/video/gif recordada por chat (para /s sin responder al media).
+const lastMediaByChat = new Map();
+
+function rememberMedia(chatId, msg) {
+  if (!chatId) return;
+  lastMediaByChat.delete(chatId);
+  lastMediaByChat.set(chatId, { key: msg.key, message: msg.message });
+  if (lastMediaByChat.size > 100) {
+    const oldest = lastMediaByChat.keys().next().value;
+    lastMediaByChat.delete(oldest);
+  }
+}
 
 function extractText(message) {
   if (!message) return "";
@@ -103,10 +117,16 @@ async function connectToWhatsApp() {
 
     for (const msg of messages) {
       if (!msg.message) continue;
+      const chatId = msg.key.remoteJid;
+
+      // Recuerda la última foto/video/gif del chat antes de cualquier otra cosa.
+      if (detectKind(msg.message)) {
+        rememberMedia(chatId, msg);
+      }
+
       const text = extractText(msg.message).trim();
       if (!text) continue;
 
-      const chatId = msg.key.remoteJid;
       const isGroup = Boolean(chatId && chatId.endsWith("@g.us"));
       const senderId = msg.key.participant || chatId;
       const command = getExplicitCommand(text);
@@ -168,7 +188,7 @@ async function connectToWhatsApp() {
 
       if (["!s", "/s", "!sticker", "/sticker"].includes(lowerCmd)) {
         try {
-          await handleStickerCommand(sock, msg);
+          await handleStickerCommand(sock, msg, () => lastMediaByChat.get(chatId));
           if (command) await reactToMessage(sock, msg, "✅");
         } catch (err) {
           console.error("[Bridge] Error procesando el comando de sticker:", err.message);
@@ -178,7 +198,7 @@ async function connectToWhatsApp() {
       }
       if (["!pack", "/pack", "!paquete", "/paquete"].includes(lowerCmd)) {
         try {
-          await handleStickerPackCommand(sock, msg);
+          await handleStickerPackCommand(sock, msg, () => lastMediaByChat.get(chatId));
           if (command) await reactToMessage(sock, msg, "✅");
         } catch (err) {
           console.error("[Bridge] Error creando paquete de stickers:", err.message);
