@@ -48,6 +48,28 @@
       </section>
 
       <section class="panel">
+        <h2>Servidor</h2>
+        <div class="server-bars">
+          <div class="server-row">
+            <span class="server-label">CPU</span>
+            <div class="server-track"><div class="server-fill" id="sys-cpu-fill"></div></div>
+            <span class="server-value" id="sys-cpu-value">—</span>
+          </div>
+          <div class="server-row">
+            <span class="server-label">RAM</span>
+            <div class="server-track"><div class="server-fill" id="sys-ram-fill"></div></div>
+            <span class="server-value" id="sys-ram-value">—</span>
+          </div>
+          <div class="server-row">
+            <span class="server-label">Disco</span>
+            <div class="server-track"><div class="server-fill" id="sys-disk-fill"></div></div>
+            <span class="server-value" id="sys-disk-value">—</span>
+          </div>
+        </div>
+        <div id="sys-stack" class="server-stack"></div>
+      </section>
+
+      <section class="panel">
         <div class="panel-head">
           <h2>Agentes</h2>
           <button id="run-backup-btn" class="mini-btn">▶ Backup</button>

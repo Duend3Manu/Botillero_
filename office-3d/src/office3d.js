@@ -1001,6 +1001,35 @@ function renderDashboard(officeData, incidents) {
   }
 }
 
+function renderServer(sys, stack) {
+  const levelFor = (pct) => (pct > 85 ? "high" : pct > 60 ? "mid" : "low");
+  const set = (id, pct, value) => {
+    const fill = document.getElementById(`${id}-fill`);
+    const val = document.getElementById(`${id}-value`);
+    if (fill) {
+      fill.style.width = `${Math.min(100, pct)}%`;
+      fill.dataset.level = levelFor(pct);
+    }
+    if (val) val.textContent = value;
+  };
+  const gib = (bytes) => (bytes / 1073741824).toFixed(1);
+  if (sys?.cpu) set("sys-cpu", sys.cpu.pct, `${sys.cpu.load} / ${sys.cpu.cores} núcleos`);
+  if (sys?.ram) set("sys-ram", sys.ram.pct, `${gib(sys.ram.used)} / ${gib(sys.ram.total)} GiB`);
+  if (sys?.disk) set("sys-disk", sys.disk.pct, `${gib(sys.disk.used)} / ${gib(sys.disk.total)} GiB`);
+
+  const stackEl = document.getElementById("sys-stack");
+  if (stackEl && stack) {
+    const items = [
+      ["Cerebro", stack.brain?.ok],
+      ["Puente", stack.bridge?.ok],
+      ["n8n", stack.n8n?.ok],
+    ];
+    stackEl.innerHTML = items
+      .map(([name, ok]) => `<span class="stack-pill ${ok ? "ok" : "bad"}">${ok ? "●" : "○"} ${name}</span>`)
+      .join(" ");
+  }
+}
+
 async function refreshAll() {
   if (!getToken()) {
     connDot.classList.remove("ok");
@@ -1013,6 +1042,17 @@ async function refreshAll() {
     ]);
     connDot.classList.add("ok");
     renderDashboard(officeData, incidents);
+
+    // Panel de servidor (si el endpoint ya está desplegado).
+    try {
+      const [system, stack] = await Promise.all([
+        apiFetch("/api/v1/monitor/system"),
+        apiFetch("/api/v1/monitor/stack"),
+      ]);
+      renderServer(system, stack);
+    } catch {
+      // Endpoint aún no disponible (rebuild pendiente).
+    }
   } catch (err) {
     connDot.classList.remove("ok");
   }

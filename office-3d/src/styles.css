@@ -154,6 +154,36 @@ button:hover { background: #1d4ed8; }
 .kpi small { color: var(--muted); font-size: 11px; }
 .kpi.alert span { color: var(--error); }
 
+.server-bars { display: flex; flex-direction: column; gap: 8px; }
+.server-row {
+  display: grid;
+  grid-template-columns: 52px 1fr 110px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.server-label { color: var(--muted); }
+.server-track {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  height: 10px;
+  overflow: hidden;
+}
+.server-fill { height: 100%; width: 0%; background: #22c55e; transition: width 0.4s; }
+.server-fill[data-level="mid"] { background: #f59e0b; }
+.server-fill[data-level="high"] { background: #ef4444; }
+.server-value { color: var(--muted); font-size: 11px; text-align: right; }
+.server-stack { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.stack-pill {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: rgba(16, 185, 129, 0.15);
+  color: #6ee7b7;
+}
+.stack-pill.bad { background: rgba(239, 68, 68, 0.15); color: #fca5a5; }
+
 .panel {
   background: var(--bg);
   border: 1px solid var(--border);
