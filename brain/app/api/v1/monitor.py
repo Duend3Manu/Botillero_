@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends
 from app.config import settings
 from app.core.schemas import ApiResponse
 from app.core.security import verify_internal_token
+from app.services import status_service
 
 router = APIRouter(prefix="/monitor", tags=["monitor"])
 
@@ -38,6 +39,16 @@ def monitor_health() -> ApiResponse:
             "sqlite": _check_sqlite(),
         },
     )
+
+
+@router.get(
+    "/system",
+    response_model=ApiResponse,
+    dependencies=[Depends(verify_internal_token)],
+)
+def monitor_system() -> ApiResponse:
+    """Devuelve RAM, CPU y disco del contenedor/host."""
+    return ApiResponse(ok=True, data=status_service.get_system_stats())
 
 
 @router.get(

@@ -127,6 +127,37 @@ def _read_disk_usage() -> Optional[Tuple[int, int]]:
     return usage.used, usage.total
 
 
+def get_system_stats() -> dict:
+    """Devuelve RAM, CPU y disco actuales (para el panel del servidor)."""
+    stats: dict = {}
+    mem = _read_memory_stats()
+    if mem:
+        used, total, source = mem
+        stats["ram"] = {
+            "used": used,
+            "total": total,
+            "pct": round(used / total * 100, 1) if total else 0,
+            "source": source,
+        }
+    cpu = _read_cpu_load()
+    if cpu:
+        load, cores = cpu
+        stats["cpu"] = {
+            "load": round(load, 2),
+            "cores": cores,
+            "pct": round(load / cores * 100, 1) if cores else 0,
+        }
+    disk = _read_disk_usage()
+    if disk:
+        used, total = disk
+        stats["disk"] = {
+            "used": used,
+            "total": total,
+            "pct": round(used / total * 100, 1) if total else 0,
+        }
+    return stats
+
+
 def _read_system_uptime() -> Optional[float]:
     if sys.platform == "win32":
         get_tick_count = ctypes.windll.kernel32.GetTickCount64
