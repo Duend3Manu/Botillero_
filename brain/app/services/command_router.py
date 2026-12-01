@@ -360,7 +360,8 @@ async def route_command(
         return state_service.handle_caso_command(args)
 
     if command == "sec":
-        return await utility_service.get_sec()
+        is_rm = bool(re.search(r"(?:^|\s)[!/](?:secrm)\b", text, re.IGNORECASE))
+        return await utility_service.get_sec("Metropolitana" if is_rm else None)
 
     if command == "analiza":
         return await security_scan_service.analyze_url(args)

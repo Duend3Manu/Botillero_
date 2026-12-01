@@ -148,23 +148,55 @@ async def get_nic_cl(domain: str) -> str:
 
 
 async def get_kast() -> str:
-    """Calcula tiempo restante y consulta renunciaskast.cl."""
+    """Cuenta regresiva completa a 2030 + resumen de renuncias de renunciaskast.cl."""
     now = datetime.now(SANTIAGO_TZ)
     target = datetime(2030, 3, 11, 12, 0, tzinfo=SANTIAGO_TZ)
-    days_left = max(0, (target.date() - now.date()).days)
+
+    if now >= target:
+        remaining = "🎉 ¡Kast ya dejó la presidencia!\n\n"
+    else:
+        delta = target - now
+        years, rem = divmod(delta.days, 365)
+        months, days = divmod(rem, 30)
+        hours, rem_s = divmod(delta.seconds, 3600)
+        minutes = rem_s // 60
+        parts = []
+        if years:
+            parts.append(f"{years} años")
+        if months:
+            parts.append(f"{months} meses")
+        parts.append(f"{days} días, {hours} horas y {minutes} minutos")
+        remaining = (
+            f"⏳ Faltan {', '.join(parts)} para que Kast deje la presidencia.\n\n"
+        )
 
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
             resp = await client.get("https://renunciaskast.cl/")
             resp.raise_for_status()
             soup = BeautifulSoup(resp.text, "html.parser")
+
+        meta = soup.select_one(".tracker .meta")
         big = soup.select_one(".tracker .big")
         cap = soup.select_one(".tracker .cap")
+        meta_text = meta.get_text(strip=True) if meta else ""
         total = big.get_text(strip=True) if big else "?"
         label = cap.get_text(strip=True) if cap else ""
-        return f"⏳ Faltan *{days_left}* días.\n📊 *Resumen de renuncias:* {total} {label}".strip()
+
+        lines = [
+            f"📊 *Resumen de renuncias* ({meta_text})"
+            if meta_text
+            else "📊 *Resumen de renuncias*"
+        ]
+        lines.append(f"Total: *{total}* {label}".strip())
+        for div in soup.select(".tracker .strip > div"):
+            num = div.select_one(".sn")
+            lab = div.select_one(".sl")
+            if num and lab:
+                lines.append(f"🔸 {num.get_text(strip=True)} {lab.get_text(strip=True)}")
+        return remaining + "\n".join(lines)
     except Exception:
-        return f"⏳ Faltan *{days_left}* días para el 11 de marzo de 2030."
+        return remaining + "⚠️ No pude obtener el resumen de renuncias ahora."
 
 
 async def get_deals(query: str) -> str:

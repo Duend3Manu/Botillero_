@@ -47,6 +47,14 @@ def test_birthday_stores_nick(tmp_path: Path) -> None:
     assert "Manu" in listed
 
 
+def test_birthday_accepts_text_format(tmp_path: Path) -> None:
+    db_file = tmp_path / "bday_text.db"
+    res = birthday_service.handle_birthday_command(
+        "7 de agosto de 2000", "333@s.whatsapp.net", "g@g.us", db_path=db_file
+    )
+    assert "07/08/2000" in res
+
+
 def test_audio_catalog_and_lookup(tmp_path: Path) -> None:
     (tmp_path / "lunes.mp3").write_bytes(b"fake-mp3")
     (tmp_path / "donde.mp3").write_bytes(b"fake-mp3")

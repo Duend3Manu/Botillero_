@@ -94,7 +94,7 @@ async def get_clima(ciudad: str) -> str:
     )
 
 
-async def get_sec() -> str:
+async def get_sec(region_filter: str | None = None) -> str:
     """Consulta cortes de suministro eléctrico reportados por la SEC."""
     try:
         async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
@@ -110,12 +110,47 @@ async def get_sec() -> str:
     if not isinstance(data, list) or not data:
         return "⚡ Sin datos de cortes disponibles en la SEC."
 
-    lines = ["⚡ *CORTES DE ENERGÍA (SEC)*\n"]
-    total = 0
-    for item in data[:6]:
-        region = item.get("NOMBRE_REGION") or item.get("region") or "Región"
-        afectados = int(item.get("CLIENTES_AFECTADOS") or item.get("afectados") or 0)
-        total += afectados
+    def matches_region(region: str) -> bool:
+        if not region_filter:
+            return True
+        target = _normalize(region_filter)
+        value = _normalize(region)
+        return target == value or target in value or value in target
+
+    regional: dict[str, dict[str, int]] = {}
+    national_total = 0
+    for item in data:
+        region = str(item.get("NOMBRE_REGION") or item.get("region") or "Región")
+        comuna = str(item.get("NOMBRE_COMUNA") or item.get("comuna") or "Sin comuna")
+        try:
+            afectados = int(item.get("CLIENTES_AFECTADOS") or item.get("afectados") or 0)
+        except (TypeError, ValueError):
+            afectados = 0
+        national_total += afectados
+        if matches_region(region):
+            bucket = regional.setdefault(region, {})
+            bucket[comuna] = bucket.get(comuna, 0) + afectados
+
+    if region_filter:
+        if not regional:
+            return f"⚡ No se encontraron datos para la región *{region_filter}*."
+        region_name = next(iter(regional))
+        regional_total = sum(regional[region_name].values())
+        lines = [f"⚡ *CORTE DE ENERGÍA — {region_name.upper()}*", f"Total regional: *{regional_total:,}* clientes".replace(",", ".")]
+        for comuna, afectados in sorted(regional[region_name].items(), key=lambda pair: pair[1], reverse=True):
+            lines.append(f"• *{comuna}:* {afectados:,} clientes".replace(",", "."))
+        return "\n".join(lines)
+
+    region_totals: dict[str, int] = {}
+    for item in data:
+        region = str(item.get("NOMBRE_REGION") or item.get("region") or "Región")
+        try:
+            afectados = int(item.get("CLIENTES_AFECTADOS") or item.get("afectados") or 0)
+        except (TypeError, ValueError):
+            afectados = 0
+        region_totals[region] = region_totals.get(region, 0) + afectados
+
+    lines = ["⚡ *CORTES DE ENERGÍA (SEC)*", f"Total nacional: *{national_total:,}* afectados".replace(",", ".")]
+    for region, afectados in sorted(region_totals.items(), key=lambda pair: pair[1], reverse=True):
         lines.append(f"• {region}: *{afectados:,}* clientes".replace(",", "."))
-    lines.append(f"\nTotal mostrado: *{total:,}* clientes".replace(",", "."))
     return "\n".join(lines)
