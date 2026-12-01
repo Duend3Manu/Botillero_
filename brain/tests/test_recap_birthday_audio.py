@@ -20,6 +20,33 @@ def test_birthday_save_and_list(tmp_path: Path) -> None:
     assert "15/08/1995" in listed
 
 
+def test_birthday_is_scoped_to_group(tmp_path: Path) -> None:
+    db_file = tmp_path / "bday_scope.db"
+    birthday_service.handle_birthday_command(
+        "15/08/1995", "111@s.whatsapp.net", "grupoA@g.us", db_path=db_file
+    )
+    listed_a = birthday_service.handle_birthday_command(
+        "", "111@s.whatsapp.net", "grupoA@g.us", db_path=db_file
+    )
+    listed_b = birthday_service.handle_birthday_command(
+        "", "111@s.whatsapp.net", "grupoB@g.us", db_path=db_file
+    )
+    assert "15/08/1995" in listed_a
+    assert "15/08/1995" not in listed_b
+
+
+def test_birthday_stores_nick(tmp_path: Path) -> None:
+    db_file = tmp_path / "bday_nick.db"
+    res = birthday_service.handle_birthday_command(
+        "7/7/2000", "222@s.whatsapp.net", "g@g.us", sender_name="Manu", db_path=db_file
+    )
+    assert "Manu" in res
+    listed = birthday_service.handle_birthday_command(
+        "", "222@s.whatsapp.net", "g@g.us", db_path=db_file
+    )
+    assert "Manu" in listed
+
+
 def test_audio_catalog_and_lookup(tmp_path: Path) -> None:
     (tmp_path / "lunes.mp3").write_bytes(b"fake-mp3")
     (tmp_path / "donde.mp3").write_bytes(b"fake-mp3")

@@ -85,10 +85,10 @@
     {
       "parameters": {
         "rule": {
-          "interval": [{ "field": "cronExpression", "expression": "0 9 * * *" }]
+          "interval": [{ "field": "cronExpression", "expression": "0 10 * * *" }]
         }
       },
-      "name": "Diario 09:00 (Cumpleaños)",
+      "name": "Diario 10:00 (Cumpleaños)",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [200, 800]
@@ -108,6 +108,33 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [460, 800]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "minutes", "minutesInterval": 30 }]
+        }
+      },
+      "name": "Cada 30 min (Scrapers)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [200, 1000]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{$env.BOTILLERO_BRAIN_URL}}/api/v1/tasks/run/scripts_check",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "X-Botillero-Token", "value": "={{$env.BOTILLERO_INTERNAL_TOKEN}}" }
+          ]
+        }
+      },
+      "name": "FastAPI Scripts Check",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [460, 1000]
     }
   ],
   "connections": {
@@ -120,8 +147,11 @@
     "Diario 03:00 (Backup)": {
       "main": [[{ "node": "FastAPI Daily Backup", "type": "main", "index": 0 }]]
     },
-    "Diario 09:00 (Cumpleaños)": {
+    "Diario 10:00 (Cumpleaños)": {
       "main": [[{ "node": "FastAPI Birthday Check", "type": "main", "index": 0 }]]
+    },
+    "Cada 30 min (Scrapers)": {
+      "main": [[{ "node": "FastAPI Scripts Check", "type": "main", "index": 0 }]]
     }
   },
   "active": false

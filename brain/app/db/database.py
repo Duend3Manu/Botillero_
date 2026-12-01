@@ -42,6 +42,34 @@ def db_session(db_path: Optional[Path] = None) -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def _migrate_birthdays(conn: sqlite3.Connection) -> None:
+    """Migra la tabla antigua (PK userId) al esquema por grupo con nick."""
+    cols = {row["name"] for row in conn.execute("PRAGMA table_info(birthdays)")}
+    if "nick" in cols:
+        return
+    conn.execute("ALTER TABLE birthdays RENAME TO birthdays_old")
+    conn.execute(
+        """
+        CREATE TABLE birthdays (
+            userId TEXT NOT NULL,
+            groupId TEXT NOT NULL DEFAULT '',
+            nick TEXT NOT NULL DEFAULT '',
+            day INTEGER,
+            month INTEGER,
+            year INTEGER,
+            PRIMARY KEY (userId, groupId)
+        )
+        """
+    )
+    conn.execute(
+        """
+        INSERT OR IGNORE INTO birthdays (userId, groupId, nick, day, month, year)
+        SELECT userId, COALESCE(groupId, ''), '', day, month, year FROM birthdays_old
+        """
+    )
+    conn.execute("DROP TABLE birthdays_old")
+
+
 def init_db(db_path: Optional[Path] = None) -> None:
     """Inicializa tablas compatibles con v1 y las nuevas tablas de BoTillero 2.0."""
     with db_session(db_path) as conn:
@@ -66,11 +94,13 @@ def init_db(db_path: Optional[Path] = None) -> None:
             );
 
             CREATE TABLE IF NOT EXISTS birthdays (
-                userId TEXT PRIMARY KEY,
+                userId TEXT NOT NULL,
+                groupId TEXT NOT NULL DEFAULT '',
+                nick TEXT NOT NULL DEFAULT '',
                 day INTEGER,
                 month INTEGER,
                 year INTEGER,
-                groupId TEXT
+                PRIMARY KEY (userId, groupId)
             );
 
             CREATE TABLE IF NOT EXISTS scheduled_tasks (
@@ -159,6 +189,8 @@ def init_db(db_path: Optional[Path] = None) -> None:
             CREATE INDEX IF NOT EXISTS idx_recap_chat ON recap_messages(chat_id, id);
             """
         )
+
+        _migrate_birthdays(conn)
 
         conn.executemany(
             """

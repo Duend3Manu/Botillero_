@@ -56,6 +56,7 @@ async def receive_whatsapp_event(event: WhatsAppEvent) -> ApiResponse:
                 event.text,
                 chat_id=event.chat_id,
                 sender_id=event.sender_id,
+                sender_name=event.sender_name,
                 mentioned_ids=event.mentioned_ids,
                 whatsapp_connected=event.whatsapp_connected,
                 bridge_uptime_seconds=event.bridge_uptime_seconds,
