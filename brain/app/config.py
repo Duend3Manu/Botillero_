@@ -44,6 +44,14 @@ class Settings(BaseSettings):
         default=True,
         validation_alias=AliasChoices("LEGACY_JSON_SYNC", "BOTILLERO_LEGACY_JSON_SYNC"),
     )
+    offivo_enabled: bool = Field(
+        default=True,
+        validation_alias=AliasChoices("OFFIVO_ENABLED", "BOTILLERO_OFFIVO_ENABLED"),
+    )
+    offivo_agents_path: Path = Field(
+        default=PROJECT_ROOT / "offivo_data" / "agents.json",
+        validation_alias=AliasChoices("OFFIVO_AGENTS_PATH", "BOTILLERO_OFFIVO_AGENTS_PATH"),
+    )
     bridge_url: str = Field(
         default="http://127.0.0.1:3001",
         validation_alias=AliasChoices("BOTILLERO_BRIDGE_URL"),

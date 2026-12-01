@@ -19,6 +19,7 @@ services:
       - ./ticket.json:/app/ticket.json
       - ./casos.json:/app/casos.json
       - ./messages.db:/app/messages.db
+      - ./offivo_data:/app/offivo_data
       - ./backups:/app/backups
       - ./mp3:/app/mp3
       - ./signos:/app/signos
@@ -74,6 +75,26 @@ services:
       - ./automation/workflows:/home/node/workflows
     depends_on:
       - brain
+    networks:
+      - botillero
+
+  # Oficina offivo (opcional): docker compose --profile offivo up -d --build
+  # Requiere clonar el repo en ./offivo:  .\scripts\setup-offivo.ps1
+  office:
+    build: ./offivo
+    container_name: botillero-offivo
+    restart: unless-stopped
+    profiles: ["offivo"]
+    environment:
+      - PORT=9502
+      - HOST=0.0.0.0
+      - AGENTS_JSON_PATH=/data/agents.json
+      - POLL_INTERVAL_SECONDS=5
+      - ENABLE_SSE=true
+    ports:
+      - "127.0.0.1:9502:9502"
+    volumes:
+      - ./offivo_data:/data
     networks:
       - botillero
 
