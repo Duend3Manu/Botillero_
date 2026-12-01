@@ -1,107 +1,143 @@
-# partidos.py
-import requests
-from datetime import datetime, timedelta
-import sys
+# partidos.py — partidos de las ligas chilenas (ESPN), con fallback a los últimos jugados.
 import io
+import sys
+import time
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
+import requests
 
-# Diccionario de ligas
-LIGAS = {
-    "🏆 Liga Chilena": "chi.1",
-    "🇨🇱 Copa Chile": "chi.copa_chi"
+if sys.stdout.encoding != "utf-8":
+    sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
+
+ZONA_CHILE = ZoneInfo("America/Santiago")
+DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+MESES = [
+    "", "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+    "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+]
+LIGAS = [
+    ("🏆 Liga Chilena", "chi.1"),
+    ("🇨🇱 Copa Chile", "chi.copa_chi"),
+]
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+    "Accept": "application/json",
 }
+DIAS_BUSQUEDA = 3
 
-ZONA_HORARIA_CHILE = ZoneInfo('America/Santiago')
 
-# Traducción manual para no depender del sistema operativo (locale)
-DIAS_SEMANA = {0: "Lunes", 1: "Martes", 2: "Miércoles", 3: "Jueves", 4: "Viernes", 5: "Sábado", 6: "Domingo"}
-MESES = {1: "Enero", 2: "Febrero", 3: "Marzo", 4: "Abril", 5: "Mayo", 6: "Junio", 7: "Julio", 8: "Agosto", 9: "Septiembre", 10: "Octubre", 11: "Noviembre", 12: "Diciembre"}
+def formatear_fecha(fecha):
+    return f"{DIAS[fecha.weekday()]}, {fecha.day} de {MESES[fecha.month]}"
 
-def formatear_fecha(dt):
-    """Formatea fecha en español sin depender de locale."""
-    dia = DIAS_SEMANA[dt.weekday()]
-    mes = MESES[dt.month]
-    return f"{dia}, {dt.day} de {mes}"
 
-def obtener_y_formatear_partidos(codigo_liga, fecha):
-    """
-    Obtiene los partidos de una liga para una fecha específica.
-    """
-    url = f"https://site.api.espn.com/apis/site/v2/sports/soccer/{codigo_liga}/scoreboard?dates={fecha.strftime('%Y%m%d')}"
-    try:
-        response = requests.get(url, timeout=10)
-        response.raise_for_status()
-        data = response.json()
-    except (requests.RequestException, ValueError):
-        return []
+def _json(url, intentos=2):
+    """GET con un reintento; devuelve JSON o None."""
+    for intento in range(intentos):
+        try:
+            resp = requests.get(url, headers=HEADERS, timeout=12)
+            resp.raise_for_status()
+            return resp.json()
+        except Exception:
+            if intento == intentos - 1:
+                return None
+            time.sleep(1.0)
+    return None
 
-    partidos_formateados = []
+
+def _parsear(data):
+    """Convierte la respuesta de ESPN en {fecha_chile: [lineas]}."""
+    por_dia = {}
+    if not data:
+        return por_dia
     for evento in data.get("events", []):
         try:
-            equipos_data = evento["competitions"][0]["competitors"]
-            equipo_local = equipos_data[0]["team"]["displayName"]
-            equipo_visitante = equipos_data[1]["team"]["displayName"]
+            equipos = evento["competitions"][0]["competitors"]
+            local = equipos[0]["team"]["displayName"]
+            visita = equipos[1]["team"]["displayName"]
+            tipo = evento.get("status", {}).get("type", {})
+            hora = datetime.fromisoformat(
+                evento["date"].replace("Z", "+00:00")
+            ).astimezone(ZONA_CHILE)
 
-            estado_detalle = evento["status"]["type"]["shortDetail"]
-            estado_tipo = evento["status"]["type"]["state"]
-
-            if estado_tipo == "pre":
-                # Parseo manual ISO8601 para evitar dependencia de dateutil
-                hora_utc = datetime.fromisoformat(evento["date"].replace('Z', '+00:00'))
-                hora_chile = hora_utc.astimezone(ZONA_HORARIA_CHILE).strftime("%H:%M")
-                partidos_formateados.append(f"🏟️ *{equipo_local}* vs *{equipo_visitante}* _({hora_chile})_")
+            if tipo.get("state") == "pre":
+                linea = f"🏟️ *{local}* vs *{visita}* _({hora:%H:%M})_"
             else:
-                score_local = equipos_data[0].get("score", "0")
-                score_visitante = equipos_data[1].get("score", "0")
-                partidos_formateados.append(f"⚽ *{equipo_local}* {score_local} - {score_visitante} *{equipo_visitante}* _({estado_detalle})_")
-        except (KeyError, IndexError):
+                gl = equipos[0].get("score", "0")
+                gv = equipos[1].get("score", "0")
+                detalle = tipo.get("shortDetail", "")
+                linea = f"⚽ *{local}* {gl} - {gv} *{visita}* _({detalle})_"
+
+            por_dia.setdefault(hora.date(), []).append(linea)
+        except (KeyError, IndexError, TypeError, ValueError):
             continue
-    return partidos_formateados
+    return por_dia
+
+
+def obtener_partidos(codigo, desde, hasta):
+    """Partidos entre dos fechas (ESPN no acepta rango; se consulta día a día)."""
+    por_dia = {}
+    dia = desde
+    while dia <= hasta:
+        data = _json(
+            f"https://site.api.espn.com/apis/site/v2/sports/soccer/{codigo}/scoreboard"
+            f"?dates={dia:%Y%m%d}"
+        )
+        for fecha, lineas in _parsear(data).items():
+            por_dia.setdefault(fecha, []).extend(lineas)
+        dia += timedelta(days=1)
+        time.sleep(0.3)
+    return por_dia
+
+
+def obtener_ultimos(codigo):
+    """Última fecha jugada (scoreboard sin fecha). Devuelve (fecha, [lineas]) o None."""
+    time.sleep(0.3)
+    data = _json(
+        f"https://site.api.espn.com/apis/site/v2/sports/soccer/{codigo}/scoreboard"
+    )
+    por_dia = _parsear(data)
+    if not por_dia:
+        return None
+    ultimo = max(por_dia)
+    return ultimo, por_dia[ultimo]
+
 
 def main():
-    fecha_hoy = datetime.now(ZONA_HORARIA_CHILE)
-    fecha_manana = fecha_hoy + timedelta(days=1)
+    hoy = datetime.now(ZONA_CHILE).date()
+    hasta = hoy + timedelta(days=DIAS_BUSQUEDA - 1)
+    salida = []
 
-    for nombre_liga, codigo in LIGAS.items():
-        print(f"\n*{nombre_liga}*")
-
-        # --- Partidos de hoy ---
-        partidos_de_hoy = obtener_y_formatear_partidos(codigo, fecha_hoy)
-
-        if partidos_de_hoy:
-            print(f"📅 *Hoy*, {formatear_fecha(fecha_hoy)}:")
-            for partido in partidos_de_hoy:
-                print(partido)
-
-            # --- Partidos de mañana (solo si hoy tiene partidos) ---
-            partidos_manana = obtener_y_formatear_partidos(codigo, fecha_manana)
-            if partidos_manana:
-                print(f"\n📅 *Mañana*, {formatear_fecha(fecha_manana)}:")
-                for partido in partidos_manana:
-                    print(partido)
+    for nombre, codigo in LIGAS:
+        por_dia = obtener_partidos(codigo, hoy, hasta)
+        if por_dia:
+            salida.append(f"\n*{nombre}*")
+            dias = sorted(por_dia)
+            if hoy in por_dia:
+                salida.append(f"📅 *Hoy*, {formatear_fecha(hoy)}:")
+                salida.extend(por_dia[hoy])
+                proximos = [d for d in dias if d > hoy]
+                if proximos:
+                    salida.append(f"\n📅 *Próxima fecha*, {formatear_fecha(proximos[0])}:")
+                    salida.extend(por_dia[proximos[0]])
             else:
-                print(f"\n🚫 No hay partidos programados para mañana.")
+                salida.append(f"📅 *Próxima fecha*, {formatear_fecha(dias[0])}:")
+                salida.extend(por_dia[dias[0]])
+            continue
 
-        else:
-            print(f"🚫 No hay partidos programados para hoy.")
+        ultimos = obtener_ultimos(codigo)
+        if ultimos:
+            fecha, lineas = ultimos
+            salida.append(f"\n*{nombre}*")
+            salida.append(f"🕘 *Últimos partidos*, {formatear_fecha(fecha)}:")
+            salida.extend(lineas)
 
-            # Buscar la próxima fecha con partidos (desde mañana)
-            encontrado_futuro = False
-            for i in range(1, 8):
-                fecha_futura = fecha_hoy + timedelta(days=i)
-                partidos_futuros = obtener_y_formatear_partidos(codigo, fecha_futura)
+    if not salida:
+        print(f"🚫 No se encontraron partidos en los próximos {DIAS_BUSQUEDA} días.")
+        return
 
-                if partidos_futuros:
-                    print(f"📅 Próxima fecha: {formatear_fecha(fecha_futura)}")
-                    for partido in partidos_futuros:
-                        print(partido)
-                    encontrado_futuro = True
-                    break
+    print("\n".join(salida).strip())
 
-            if not encontrado_futuro:
-                print("🚫 _No se encontraron partidos en los próximos 7 días._")
 
 if __name__ == "__main__":
     main()
