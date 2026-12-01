@@ -89,3 +89,35 @@ def write_agents_file(path: Optional[Path] = None) -> int:
     agents = build_agents()
     target.write_text(json.dumps(agents, ensure_ascii=False, indent=2), encoding="utf-8")
     return len(agents)
+
+
+def build_data() -> dict:
+    """Arma data.json (agentes + métricas del servidor) para offivo."""
+    from app.services import status_service
+
+    agents = build_agents()
+    return {
+        "agents": [
+            {
+                "id": a["id"],
+                "name": a["name"],
+                "status": a["status"],
+                "area": a["home"],
+                "project": a["role"],
+            }
+            for a in agents
+        ],
+        "metrics": status_service.get_server_metrics(),
+        "events": [],
+        "actions": [],
+        "h": {},
+    }
+
+
+def write_data_file(path: Optional[Path] = None) -> None:
+    """Escribe data.json (métricas) para el panel de servidor de offivo."""
+    target = Path(path or settings.offivo_data_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(
+        json.dumps(build_data(), ensure_ascii=False, indent=2), encoding="utf-8"
+    )

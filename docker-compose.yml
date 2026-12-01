@@ -95,6 +95,7 @@ services:
       - "127.0.0.1:9502:9502"
     volumes:
       - ./offivo_data:/data
+      - ./offivo_data/data.json:/app/public/data.json
     networks:
       - botillero
 
