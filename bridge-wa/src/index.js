@@ -43,7 +43,7 @@ function extractText(message) {
 }
 
 // Comando oculto (no aparece en el menú), solo para el dueño.
-const RESET_BLACKLIST_COMMANDS = new Set(["!retet"]);
+const RESET_BLACKLIST_COMMANDS = new Set(["!reset"]);
 
 async function connectToWhatsApp() {
   const baileys = await getBaileys();

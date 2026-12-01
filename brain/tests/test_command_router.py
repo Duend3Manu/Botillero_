@@ -113,6 +113,14 @@ async def test_route_command_actividad_uses_mention(tmp_path, monkeypatch) -> No
 
 
 @pytest.mark.anyio
+async def test_precio_and_oferta_removed() -> None:
+    assert await route_command("!precio") is None
+    assert await route_command("!oferta") is None
+    assert await route_command("!desc") is None
+    assert await route_command("!producto") is None
+
+
+@pytest.mark.anyio
 async def test_horoscope_returns_image_media() -> None:
     fake_result = ScriptResult(code=0, stdout="*Aries* ♈️\n\nTexto", stderr="", duration_ms=10)
     with patch("app.services.script_runner.run_script", new=AsyncMock(return_value=fake_result)):
