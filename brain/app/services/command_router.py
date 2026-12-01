@@ -218,6 +218,7 @@ async def route_command_full(
     text: str,
     chat_id: str = "",
     sender_id: str = "",
+    sender_name: str = "",
     mentioned_ids: Optional[List[str]] = None,
     whatsapp_connected: Optional[bool] = None,
     bridge_uptime_seconds: Optional[float] = None,
@@ -277,7 +278,9 @@ async def route_command_full(
 
     if command == "cumpleaños":
         return CommandResult(
-            reply_text=birthday_service.handle_birthday_command(args, sender_id, chat_id)
+            reply_text=birthday_service.handle_birthday_command(
+                args, sender_id, chat_id, sender_name
+            )
         )
 
     if command == "todos":

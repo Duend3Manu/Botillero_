@@ -12,8 +12,18 @@ from app.services import monitor_service, script_runner
 SCHEDULES: Dict[str, dict] = {
     "metro_check": {"every": 300},
     "transbank_check": {"every": 600},
+    "scripts_check": {"every": 1800},
     "daily_backup": {"daily_at_hour": 3},
-    "birthday_check": {"daily_at_hour": 9},
+    "birthday_check": {"daily_at_hour": 10},
+}
+
+# Agente responsable + acción visible en la oficina 3D.
+AGENT_FOR_TASK: Dict[str, tuple] = {
+    "metro_check": ("monitor", "Chequeando el metro…"),
+    "transbank_check": ("monitor", "Chequeando Transbank…"),
+    "scripts_check": ("dev", "Chequeando scrapers…"),
+    "daily_backup": ("automation", "Respaldando SQLite…"),
+    "birthday_check": ("automation", "Enviando saludos de cumpleaños…"),
 }
 
 _RUNNING: set = set()
@@ -31,7 +41,10 @@ async def execute_task(task_name: str) -> dict:
 
     _RUNNING.add(task_name)
     started_at = int(time.time() * 1000)
-    monitor_service.set_agent_state("automation", "working", f"Ejecutando {task_name}")
+    agent_id, agent_action = AGENT_FOR_TASK.get(
+        task_name, ("automation", f"Ejecutando {task_name}")
+    )
+    monitor_service.set_agent_state(agent_id, "working", agent_action)
 
     try:
         summary = ""
@@ -62,6 +75,14 @@ async def execute_task(task_name: str) -> dict:
             summary = f"Servicios con caída: {len(outages)}"
             if outages:
                 alert_text = "🚨 *ALERTA TRANSBANK*\n\nCaída masiva en:\n- " + "\n- ".join(outages)
+        elif task_name == "scripts_check":
+            from app.services import scripts_health_service
+
+            result = await scripts_health_service.check_scripts()
+            summary = f"Scrapers OK: {result['ok']}/{result['total']}"
+            if result["failed"]:
+                failed = [name for name, item in result["results"].items() if not item.get("ok")]
+                alert_text = "🚨 *Scrapers con fallos*\n\n- " + "\n- ".join(failed)
 
         if alert_text and monitor_service.register_incident_and_check_alert(
             "task_alert", f"alert:{task_name}", alert_text
@@ -69,12 +90,12 @@ async def execute_task(task_name: str) -> dict:
             await monitor_service.send_whatsapp_alert(alert_text)
 
         duration_ms = int(time.time() * 1000) - started_at
-        monitor_service.set_agent_state("automation", "idle", f"Última tarea OK: {task_name}")
+        monitor_service.set_agent_state(agent_id, "idle", f"Última tarea OK: {task_name}")
         return {"status": "ok", "summary": summary, "duration_ms": duration_ms}
     except Exception as exc:
         duration_ms = int(time.time() * 1000) - started_at
         msg = str(exc)
-        monitor_service.set_agent_state("monitor", "error", f"Fallo en {task_name}: {msg[:80]}")
+        monitor_service.set_agent_state(agent_id, "error", f"Fallo en {task_name}: {msg[:80]}")
         if monitor_service.register_incident_and_check_alert("scheduler", f"task:{task_name}", msg):
             await monitor_service.send_whatsapp_alert(
                 f"⚠️ *BoTillero 2.0 — Error en tarea `{task_name}`*\n{msg[:300]}"
