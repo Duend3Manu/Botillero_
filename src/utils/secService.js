@@ -78,6 +78,23 @@ async function getSecData() {
     return data;
 }
 
+function normalizeText(value) {
+    return String(value || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+}
+
+function matchesRegion(regionName, regionFilter) {
+    if (!regionFilter) return true;
+    const normalizedName = normalizeText(regionName);
+    const normalizedFilter = normalizeText(regionFilter);
+    return normalizedName === normalizedFilter
+        || normalizedName.includes(normalizedFilter)
+        || normalizedFilter.includes(normalizedName);
+}
+
 // Función principal que construye el mensaje para WhatsApp
 async function generateWhatsAppMessage(regionFilter = null, highImpactThreshold = 1000) {
     const data = await getSecData();
@@ -92,22 +109,29 @@ async function generateWhatsAppMessage(regionFilter = null, highImpactThreshold 
 }
 
 function generateMessageFromData(data, regionFilter, highImpactThreshold) {
+    if (!Array.isArray(data) || data.length === 0) {
+        return '⚡ No hay datos de cortes disponibles en este momento.';
+    }
+
     const regionData = {};
     let totalAffected = 0;
     const watermark = '*Enviado por BoTillero*\n\n';
 
     data.forEach(entry => {
-        const { NOMBRE_REGION, NOMBRE_COMUNA, CLIENTES_AFECTADOS } = entry;
-        totalAffected += CLIENTES_AFECTADOS;
-        if (!regionFilter || NOMBRE_REGION.toLowerCase() === regionFilter.toLowerCase()) {
-            if (!regionData[NOMBRE_REGION]) {
-                regionData[NOMBRE_REGION] = { total_clients: 0, comunas: {} };
+        const regionName = entry.NOMBRE_REGION || entry.region || 'Región';
+        const comunaName = entry.NOMBRE_COMUNA || entry.comuna || 'Sin comuna';
+        const affected = Number(entry.CLIENTES_AFECTADOS ?? entry.afectados ?? 0);
+        if (!Number.isFinite(affected)) return;
+        totalAffected += affected;
+        if (matchesRegion(regionName, regionFilter)) {
+            if (!regionData[regionName]) {
+                regionData[regionName] = { total_clients: 0, comunas: {} };
             }
-            regionData[NOMBRE_REGION].total_clients += CLIENTES_AFECTADOS;
-            if (!regionData[NOMBRE_REGION].comunas[NOMBRE_COMUNA]) {
-                regionData[NOMBRE_REGION].comunas[NOMBRE_COMUNA] = 0;
+            regionData[regionName].total_clients += affected;
+            if (!regionData[regionName].comunas[comunaName]) {
+                regionData[regionName].comunas[comunaName] = 0;
             }
-            regionData[NOMBRE_REGION].comunas[NOMBRE_COMUNA] += CLIENTES_AFECTADOS;
+            regionData[regionName].comunas[comunaName] += affected;
         }
     });
 
@@ -138,5 +162,7 @@ function generateMessageFromData(data, regionFilter, highImpactThreshold) {
 }
 
 module.exports = {
-    generateWhatsAppMessage
+    generateWhatsAppMessage,
+    generateMessageFromData,
+    getSecData
 };

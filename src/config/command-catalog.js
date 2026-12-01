@@ -8,7 +8,8 @@ const categories = [
     ["💊", "far", "[comuna]", "Farmacias de turno"],
     ["🚇", "metro", "", "Estado del Metro"],
     ["🌋", "sismos", "", "Últimos sismos"],
-    ["⚡", "sec", "", "Cortes de energía"],
+    ["⚡", "sec", "", "Cortes de energía a nivel nacional"],
+    ["⚡", "secrm", "", "Cortes de energía en la Región Metropolitana"],
     ["💳", "transbank", "", "Estado de Transbank"],
     ["📝", "recap", "", "Resumen de la conversación"],
     ["🔧", "ping", "", "Estado del bot"]

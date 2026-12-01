@@ -6,7 +6,14 @@ import re
 from typing import List, Optional
 from app.db.database import db_session, init_db
 
-DATE_RE = re.compile(r"^(\d{1,2})/(\d{1,2})/(\d{4})$")
+DATE_RE = re.compile(r"^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$")
+DATE_TEXT_RE = re.compile(r"^(\d{1,2})\s+de\s+([a-záéíóúñ]+)\s+de\s+(\d{4})$", re.IGNORECASE)
+
+MESES = {
+    "enero": 1, "febrero": 2, "marzo": 3, "abril": 4, "mayo": 5, "junio": 6,
+    "julio": 7, "agosto": 8, "septiembre": 9, "setiembre": 9, "octubre": 10,
+    "noviembre": 11, "diciembre": 12,
+}
 
 
 def _clean_nick(nick: str, sender_id: str) -> str:
@@ -45,10 +52,21 @@ def handle_birthday_command(
         return "\n".join(lines)
 
     match = DATE_RE.match(cleaned)
-    if not match:
-        return "Formato inválido. Usa `!cumpleaños DD/MM/AAAA` (ej: `!cumpleaños 15/08/1995`)."
+    if match:
+        day, month, year = int(match.group(1)), int(match.group(2)), int(match.group(3))
+    else:
+        text_match = DATE_TEXT_RE.match(cleaned)
+        if not text_match:
+            return (
+                "Formato inválido. Usa `!cumpleaños DD/MM/AAAA` o "
+                "`!cumpleaños 7 de agosto de 2000`."
+            )
+        day = int(text_match.group(1))
+        month = MESES.get(text_match.group(2).lower(), 0)
+        year = int(text_match.group(3))
+        if not month:
+            return "❌ Ese mes no es válido."
 
-    day, month, year = int(match.group(1)), int(match.group(2)), int(match.group(3))
     try:
         datetime(year=year, month=month, day=day)
     except ValueError:

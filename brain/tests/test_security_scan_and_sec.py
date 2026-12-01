@@ -40,3 +40,23 @@ async def test_get_sec_formats_regions() -> None:
 
     assert "Metropolitana" in res
     assert "1.200" in res
+
+
+@pytest.mark.anyio
+async def test_get_sec_rm_filters_by_region() -> None:
+    mock_resp = MagicMock()
+    mock_resp.json.return_value = [
+        {"NOMBRE_REGION": "Metropolitana", "NOMBRE_COMUNA": "Santiago", "CLIENTES_AFECTADOS": 1200},
+        {"NOMBRE_REGION": "Valparaíso", "NOMBRE_COMUNA": "Viña del Mar", "CLIENTES_AFECTADOS": 300},
+    ]
+    mock_resp.raise_for_status.return_value = None
+
+    mock_client = AsyncMock()
+    mock_client.__aenter__.return_value.post.return_value = mock_resp
+
+    with patch("httpx.AsyncClient", return_value=mock_client):
+        res = await utility_service.get_sec("Metropolitana")
+
+    assert "METROPOLITANA" in res
+    assert "Santiago" in res
+    assert "Viña del Mar" not in res

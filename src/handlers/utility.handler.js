@@ -157,8 +157,9 @@ async function handleSismos() {
 
 // --- Lógica para !sec (CORREGIDA Y SIMPLIFICADA) ---
 async function handleSec(message) {
-    // Detectar si el comando contiene 'rm' (ej: !secrm, /secrm)
-    const isRm = /\bsecrm\b/i.test(message.body);
+    // Distinguir la variante regional sin depender de aliases resueltos.
+    const commandMatch = String(message?.body || '').match(/(?:^|\s)[!/](secrm|sec)\b/i);
+    const isRm = commandMatch?.[1]?.toLowerCase() === 'secrm';
     const region = isRm ? 'Metropolitana' : null;
     return generateWhatsAppMessage(region);
 }
