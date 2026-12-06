@@ -10,8 +10,8 @@ test("!sec genera reporte nacional por regiones", () => {
         { NOMBRE_REGION: "Valparaíso", NOMBRE_COMUNA: "Viña del Mar", CLIENTES_AFECTADOS: 300 }
     ]);
 
-    assert.match(report, /Total Nacional:\s*\*1\.500\* afectados/);
-    assert.match(report, /Metropolitana/);
+    assert.match(report, /Clientes afectados:\s*\*1\.500\*/);
+    assert.match(report, /🚨 \*Metropolitana:\* 1\.200 clientes afectados/);
     assert.match(report, /Valparaíso/);
 });
 
@@ -22,8 +22,8 @@ test("!secrm filtra comunas de la Región Metropolitana", () => {
         { NOMBRE_REGION: "Valparaíso", NOMBRE_COMUNA: "Viña del Mar", CLIENTES_AFECTADOS: 300 }
     ], "Metropolitana");
 
-    assert.match(report, /Detalle para la Región Metropolitana/);
-    assert.match(report, /Santiago/);
-    assert.match(report, /Puente Alto/);
+    assert.match(report, /CORTES DE ENERGÍA — REGIÓN METROPOLITANA/);
+    assert.match(report, /🚨 \*Santiago:\* 1\.200 clientes afectados/);
+    assert.match(report, /⚡ \*Puente Alto:\* 800 clientes afectados/);
     assert.doesNotMatch(report, /Viña del Mar/);
 });

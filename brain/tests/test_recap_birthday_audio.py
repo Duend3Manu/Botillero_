@@ -59,6 +59,11 @@ def test_audio_catalog_and_lookup(tmp_path: Path) -> None:
     (tmp_path / "lunes.mp3").write_bytes(b"fake-mp3")
     (tmp_path / "donde.mp3").write_bytes(b"fake-mp3")
     listing = audio_service.list_audios(mp3_dir=tmp_path)
+    assert listing.splitlines()[2:] == [
+        "• `!aonde`",
+        "• `!donde`",
+        "• `!lunes`",
+    ]
     assert "!lunes" in listing
     assert "!aonde" in listing
     assert audio_service.find_audio_path("LUNES", mp3_dir=tmp_path) is not None

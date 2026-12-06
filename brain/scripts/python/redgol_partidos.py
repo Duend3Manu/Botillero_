@@ -13,9 +13,18 @@ CONFIG_PATH = os.path.join(os.path.dirname(__file__), '..', '..', '..', 'config'
 BASE_URL = 'https://redgol.cl/resultados/futbol/competencias/liga-de-primera/c8b5e107-50d8-445c-99b0-57c3b5989ec1/calendario?stage_id=af2d629a-8fa1-465d-8430-c946e715e373&week={}'
 
 def fix_encoding(text):
-    if not text: return ""
+    if not text:
+        return ""
     # The API returns unicode replacement char for accents
-    return text.replace('\ufffdn', 'ón').replace('\ufffdublense', 'Ñublense').replace('\ufffdo', 'ío').replace('Uni\ufffdn', 'Unión').replace('Concepci\ufffdn', 'Concepción').replace('\ufffd', '')
+    return (
+        text.replace("\ufffdn", "ón")
+        .replace("\ufffdublense", "Ñublense")
+        .replace("\ufffdo", "ío")
+        .replace("Uni\ufffdn", "Unión")
+        .replace("Concepci\ufffdn", "Concepción")
+        .replace("\ufffd", "")
+        .replace("Universidad Concepción", "Universidad de Concepción")
+    )
 
 def load_week():
     if os.path.exists(CONFIG_PATH):
@@ -62,85 +71,131 @@ def fetch_and_parse(week):
     return matches, title
 
 DIAS_SEMANA = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"]
+MODOS_EN_VIVO = {"LIVE", "MIN", "HT", "1H", "2H", "BREAK"}
+MODOS_FINALIZADOS = {
+    "FT",
+    "PEN",
+    "AET",
+    "FINISHED",
+    "FINAL",
+    "POST",
+    "POSTPONED",
+    "CANC",
+    "CANCELLED",
+    "INFO",
+}
+
+
+def _match_date(match):
+    date_text = match.get("date", "")
+    try:
+        return datetime.fromisoformat(date_text.replace("Z", "+00:00")).date()
+    except (TypeError, ValueError):
+        try:
+            return datetime.strptime(date_text[:10], "%Y-%m-%d").date()
+        except (TypeError, ValueError):
+            return None
+
+
+def _format_match(match):
+    home_team = match.get("home_team") or {}
+    away_team = match.get("away_team") or {}
+    home = fix_encoding(home_team.get("name") or "Por definir")
+    away = fix_encoding(away_team.get("name") or "Por definir")
+    mode = str(match.get("mode") or "").upper()
+    score_home = match.get("total_scores_home", 0)
+    score_away = match.get("total_scores_away", 0)
+
+    if mode in MODOS_EN_VIVO:
+        detail = match.get("minute") or mode
+        score = f"🔴 *{score_home} - {score_away}*"
+        status = f"{score} _{detail}_"
+    elif mode in {"HOUR", "", "SCHEDULED"}:
+        status = f"🕒 _{match.get('hour') or 'Hora por confirmar'}_"
+    elif mode in {"FT", "PEN", "AET", "FINISHED", "FINAL"}:
+        status = f"✅ *{score_home} - {score_away}* _FINAL_"
+    elif mode in {"POST", "POSTPONED"}:
+        status = "⏸️ _Postergado_"
+    elif mode in {"CANC", "CANCELLED"}:
+        status = "🚫 _Cancelado_"
+    elif mode == "INFO":
+        status = "ℹ️ _Información pendiente_"
+    else:
+        status = f"*{score_home} - {score_away}* _{mode}_"
+    return f"⚽ *{home}* {status} *{away}*"
+
+
+def formatear_jornada(matches, title):
+    matches_by_date = {}
+    for match in matches:
+        match_date = _match_date(match)
+        if match_date is None:
+            date_label = "Fecha por confirmar"
+            sort_key = datetime.max.date()
+        else:
+            date_label = (
+                f"{DIAS_SEMANA[match_date.weekday()]} "
+                f"{match_date.strftime('%d/%m')}"
+            )
+            sort_key = match_date
+        matches_by_date.setdefault((sort_key, date_label), []).append(match)
+
+    lines = [f"🏆 *LIGA DE PRIMERA — {title.upper()}* 🇨🇱"]
+    for (_, date_label), date_matches in sorted(matches_by_date.items()):
+        lines.extend(["", f"📅 *{date_label}*"])
+        lines.extend(_format_match(match) for match in date_matches)
+    return "\n".join(lines)
+
+
+def _round_finished_and_expired(matches, today):
+    if not matches or any(
+        str(match.get("mode") or "").upper() not in MODOS_FINALIZADOS
+        for match in matches
+    ):
+        return False
+    dates = [_match_date(match) for match in matches]
+    return all(dates) and max(dates) <= today
+
 
 def procesar_partidos(week, check_auto_advance=True):
-    matches, title = fetch_and_parse(week)
-    
-    if not matches:
-        print(f"🚫 No hay partidos programados para la fecha {week}.")
-        return
-        
-    print(f"🏆 *Liga Chilena - {title.upper()}* 🇨🇱\n")
-    
-    todos_finalizados = True
-    partidos_por_fecha = {}
-    
-    max_date = None
-
-    for m in matches:
-        home = fix_encoding(m['home_team']['name'])
-        away = fix_encoding(m['away_team']['name'])
-        score_home = m.get('total_scores_home', 0)
-        score_away = m.get('total_scores_away', 0)
-        mode = m.get('mode', '')
-        hora = m.get('hour', '')
-        date_str = m.get('date', '')
-        
-        # Parsear fecha
-        try:
-            # extraemos yyyy-mm-dd
-            dt = datetime.strptime(date_str[:10], '%Y-%m-%d')
-            fecha_key = f"{DIAS_SEMANA[dt.weekday()]} {dt.strftime('%d/%m')}"
-            
-            # Guardamos la fecha máxima para saber cuándo termina la jornada
-            if max_date is None or dt.date() > max_date:
-                max_date = dt.date()
-        except:
-            fecha_key = "Por confirmar"
-        
-        # Determine status
-        if mode == 'HOUR' or not mode:
-            status = f"_{hora}_"
-            todos_finalizados = False
-        elif mode in ['FT', 'PEN', 'AET', 'FINISHED', 'FINAL']:
-            if mode == 'FINAL':
-                status = f"*{score_home} - {score_away}* (FINAL)"
-            else:
-                status = f"*{score_home} - {score_away}*"
-        elif mode in ['LIVE', 'MIN', 'HT']:
-            minuto = m.get('minute', '')
-            status = f"🔴 {score_home} - {score_away} ({minuto}')"
-            todos_finalizados = False
-        else:
-            status = f"*{score_home} - {score_away}* ({mode})"
-            if mode not in ['POST', 'CANC', 'INFO']: 
-                todos_finalizados = False
-                
-        if fecha_key not in partidos_por_fecha:
-            partidos_por_fecha[fecha_key] = []
-            
-        partidos_por_fecha[fecha_key].append(f"🏟️ *{home}* {status} *{away}*")
-        
-    for fecha, lista in partidos_por_fecha.items():
-        print(f"📅 *{fecha}*")
-        for p in lista:
-            print(p)
-        print("")
-        
-    # Avance automático: Solo si todos están finalizados Y ya pasó el último día de la fecha
+    current_week = week
     today = datetime.now().date()
-    paso_el_dia = (max_date is not None and today > max_date)
+    pending_round = None
 
-    if check_auto_advance and matches and todos_finalizados and paso_el_dia:
-        next_week = week + 1
-        save_week(next_week)
-        print("⏳ _La fecha ha finalizado. Mostrando la siguiente jornada..._")
-        print("-" * 30 + "\n")
-        procesar_partidos(next_week, check_auto_advance=False)
+    for _ in range(8):
+        if pending_round is None:
+            matches, title = fetch_and_parse(current_week)
+        else:
+            matches, title = pending_round
+            pending_round = None
+
+        if not matches:
+            print(f"🚫 No hay partidos publicados para la fecha {current_week}.")
+            return
+
+        if check_auto_advance and _round_finished_and_expired(matches, today):
+            next_week = current_week + 1
+            next_round = fetch_and_parse(next_week)
+            if not next_round[0]:
+                print(
+                    f"🏁 *{title}* ya terminó. "
+                    "No hay otra fecha publicada todavía."
+                )
+                return
+            current_week = next_week
+            save_week(current_week)
+            pending_round = next_round
+            continue
+
+        print(formatear_jornada(matches, title))
+        return
+
+    print("⚠️ No encontré una fecha vigente después de revisar varias jornadas.")
 
 if __name__ == "__main__":
     try:
         current_week = load_week()
         procesar_partidos(current_week)
-    except Exception as e:
-        print(f"⚠️ Error al obtener partidos desde Redgol: {e}")
+    except (requests.RequestException, ValueError, KeyError, TypeError) as exc:
+        print(f"⚠️ Error al obtener partidos desde Redgol: {exc}", file=sys.stderr)
+        raise SystemExit(1) from exc

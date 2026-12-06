@@ -2,6 +2,8 @@
 "use strict";
 
 const messageCounter = require('../services/message-counter.service');
+const COUNTER_COOLDOWN_MS = 5 * 60 * 1000;
+const lastCounterRequests = new Map();
 
 // -----------------------------------------------------------------------
 // Frases de broma chilena cuando el usuario estuvo activo RECIENTEMENTE
@@ -74,6 +76,17 @@ async function handleContador(client, message) {
         if (!groupId || !groupId.endsWith('@g.us')) {
             return '⚠️ Este comando solo funciona en grupos.';
         }
+
+        const now = Date.now();
+        const lastRequest = lastCounterRequests.get(groupId) || 0;
+        const timeLeft = COUNTER_COOLDOWN_MS - (now - lastRequest);
+        if (timeLeft > 0) {
+            const minutesLeft = Math.ceil(timeLeft / 60000);
+            await message.react('⏳');
+            return `⏳ El contador se puede pedir cada 5 minutos, cabros. Esperen ${minutesLeft} minuto${minutesLeft !== 1 ? 's' : ''}.`;
+        }
+        lastCounterRequests.set(groupId, now);
+
         const counters = messageCounter.getCounters(groupId);
 
         if (counters.length === 0) {

@@ -1,10 +1,12 @@
 """Servicios de utilidades públicas (clima, sismos, farmacias) usando httpx."""
 
+from datetime import datetime
 import unicodedata
 import httpx
 from app.config import settings
 
 HTTP_TIMEOUT = 10.0
+SEC_ALERT_THRESHOLD = 1000
 
 
 def _normalize(text: str) -> str:
@@ -98,12 +100,29 @@ async def get_sec(region_filter: str | None = None) -> str:
     """Consulta cortes de suministro eléctrico reportados por la SEC."""
     try:
         async with httpx.AsyncClient(timeout=HTTP_TIMEOUT) as client:
-            resp = await client.post(
-                "https://apps.sec.cl/INTONLINEv1/ClientesAfectados/GetPorRegion",
+            time_resp = await client.post(
+                "https://apps.sec.cl/INTONLINEv1/ClientesAfectados/GetHoraServer",
                 json={},
             )
-            resp.raise_for_status()
-            data = resp.json()
+            time_resp.raise_for_status()
+            time_data = time_resp.json()
+            if not isinstance(time_data, list) or not time_data or not time_data[0].get("FECHA"):
+                return "⚠️ La SEC no entregó la hora necesaria para consultar los cortes."
+
+            server_time = datetime.strptime(time_data[0]["FECHA"], "%d/%m/%Y %H:%M")
+            data_resp = await client.post(
+                "https://apps.sec.cl/INTONLINEv1/ClientesAfectados/GetPorFecha",
+                json={
+                    "anho": server_time.year,
+                    "mes": server_time.month,
+                    "dia": server_time.day,
+                    "hora": server_time.hour,
+                },
+            )
+            data_resp.raise_for_status()
+            data = data_resp.json()
+    except ValueError:
+        return "⚠️ La SEC entregó una hora con un formato no reconocido."
     except Exception:
         return "⚠️ No pude consultar los cortes de la SEC en este momento."
 
@@ -133,12 +152,19 @@ async def get_sec(region_filter: str | None = None) -> str:
 
     if region_filter:
         if not regional:
-            return f"⚡ No se encontraron datos para la región *{region_filter}*."
+            return f"ℹ️ No se encontraron cortes reportados para la región *{region_filter}*."
         region_name = next(iter(regional))
         regional_total = sum(regional[region_name].values())
-        lines = [f"⚡ *CORTE DE ENERGÍA — {region_name.upper()}*", f"Total regional: *{regional_total:,}* clientes".replace(",", ".")]
+        total_icon = "🚨" if regional_total > SEC_ALERT_THRESHOLD else "👥"
+        lines = [
+            f"⚡ *CORTES DE ENERGÍA — {region_name.upper()}*",
+            f"{total_icon} Total regional: *{regional_total:,}* clientes afectados".replace(",", "."),
+            "",
+            "🏘️ *Detalle por comuna:*",
+        ]
         for comuna, afectados in sorted(regional[region_name].items(), key=lambda pair: pair[1], reverse=True):
-            lines.append(f"• *{comuna}:* {afectados:,} clientes".replace(",", "."))
+            icon = "🚨" if afectados > SEC_ALERT_THRESHOLD else "⚡"
+            lines.append(f"{icon} *{comuna}:* {afectados:,} clientes afectados".replace(",", "."))
         return "\n".join(lines)
 
     region_totals: dict[str, int] = {}
@@ -150,7 +176,13 @@ async def get_sec(region_filter: str | None = None) -> str:
             afectados = 0
         region_totals[region] = region_totals.get(region, 0) + afectados
 
-    lines = ["⚡ *CORTES DE ENERGÍA (SEC)*", f"Total nacional: *{national_total:,}* afectados".replace(",", ".")]
+    lines = [
+        "⚡🇨🇱 *CORTES DE ENERGÍA — REPORTE NACIONAL*",
+        f"👥 Clientes afectados: *{national_total:,}*".replace(",", "."),
+        "",
+        "📍 *Detalle por región:*",
+    ]
     for region, afectados in sorted(region_totals.items(), key=lambda pair: pair[1], reverse=True):
-        lines.append(f"• {region}: *{afectados:,}* clientes".replace(",", "."))
+        icon = "🚨" if afectados > SEC_ALERT_THRESHOLD else "⚡"
+        lines.append(f"{icon} *{region}:* {afectados:,} clientes afectados".replace(",", "."))
     return "\n".join(lines)

@@ -35,6 +35,7 @@ function saveCounters(data) {
 let countersCache = loadCounters();
 let dirty = false;
 let flushTimer = null;
+const SHORT_INTERACTIONS = new Set(['ah', 'eh', 'mm', 'no', 'oh', 'ok', 'si', 'sí', 'va', 'ya', 'xd']);
 
 function flushCounters() {
     if (!dirty) return;
@@ -62,8 +63,22 @@ function scheduleFlush() {
  * @param {string} userId    - ID del usuario (ej: "56912345678@c.us")
  * @param {string} userName  - Nombre o alias del usuario
  * @param {string} msgType   - Tipo de mensaje: 'chat'|'audio'|'image'|'video'|'document'|'ptt'|etc.
+ * @param {boolean} countable - Si el mensaje suma al ranking
  */
-function recordMessage(groupId, userId, userName, msgType = 'chat') {
+function isCountableMessage(body, msgType = 'chat') {
+    if (msgType !== 'chat') return true;
+
+    const text = String(body || '').trim();
+    if (!text || /^[!/]/.test(text)) return false;
+
+    return text.split(/\r?\n/).some(line => {
+        const letters = line.match(/[a-záéíóúüñ]/gi) || [];
+        if (letters.length >= 3) return true;
+        return SHORT_INTERACTIONS.has(line.toLowerCase().replace(/[^a-záéíóúüñ]/g, ''));
+    });
+}
+
+function recordMessage(groupId, userId, userName, msgType = 'chat', countable = true) {
     if (!groupId || !userId) return;
 
     if (!countersCache[groupId]) countersCache[groupId] = {};
@@ -79,7 +94,7 @@ function recordMessage(groupId, userId, userName, msgType = 'chat') {
         group[userId].name = userName;
     }
 
-    group[userId].count++;
+    if (countable) group[userId].count++;
     group[userId].lastSeen = Date.now();
 
     scheduleFlush();
@@ -95,6 +110,7 @@ function getCounters(groupId) {
 
     return Object.entries(countersCache[groupId])
         .map(([userId, data]) => ({ userId, ...data }))
+        .filter(user => user.count > 0)
         .sort((a, b) => b.count - a.count);
 }
 
@@ -132,6 +148,7 @@ function resetGroup(groupId) {
 
 module.exports = {
     recordMessage,
+    isCountableMessage,
     getCounters,
     getLastSeen,
     getAllGroups,

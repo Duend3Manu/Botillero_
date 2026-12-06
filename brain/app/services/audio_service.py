@@ -71,7 +71,7 @@ def list_audios(mp3_dir: Optional[Path] = None) -> str:
     commands.update(
         alias for alias, target in AUDIO_ALIASES.items() if target in audios
     )
-    names = ", ".join(f"`!{name}`" for name in sorted(commands))
+    names = "\n".join(f"• `!{name}`" for name in sorted(commands))
     return f"🎵 *AUDIOS DISPONIBLES ({len(commands)})*\n\n{names}"
 
 

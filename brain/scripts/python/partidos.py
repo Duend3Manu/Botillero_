@@ -1,4 +1,6 @@
-# partidos.py — partidos de las ligas chilenas (ESPN), con fallback a los últimos jugados.
+"""Partidos de las ligas chilenas vía ESPN, incluidos eventos en vivo."""
+
+import argparse
 import io
 import sys
 import time
@@ -45,7 +47,7 @@ def _json(url, intentos=2):
     return None
 
 
-def _parsear(data):
+def _parsear(data, solo_en_vivo=False):
     """Convierte la respuesta de ESPN en {fecha_chile: [lineas]}."""
     por_dia = {}
     if not data:
@@ -56,17 +58,25 @@ def _parsear(data):
             local = equipos[0]["team"]["displayName"]
             visita = equipos[1]["team"]["displayName"]
             tipo = evento.get("status", {}).get("type", {})
+            estado = tipo.get("state")
+            if solo_en_vivo and estado != "in":
+                continue
             hora = datetime.fromisoformat(
                 evento["date"].replace("Z", "+00:00")
             ).astimezone(ZONA_CHILE)
 
-            if tipo.get("state") == "pre":
-                linea = f"🏟️ *{local}* vs *{visita}* _({hora:%H:%M})_"
+            if estado == "pre":
+                linea = f"🕒 *{local}* vs *{visita}* _({hora:%H:%M})_"
+            elif estado == "in":
+                detalle = tipo.get("shortDetail") or "EN JUEGO"
+                gl = equipos[0].get("score", "0")
+                gv = equipos[1].get("score", "0")
+                linea = f"🔴 *{local}* *{gl} - {gv}* {visita} _({detalle})_"
             else:
                 gl = equipos[0].get("score", "0")
                 gv = equipos[1].get("score", "0")
                 detalle = tipo.get("shortDetail", "")
-                linea = f"⚽ *{local}* {gl} - {gv} *{visita}* _({detalle})_"
+                linea = f"✅ *{local}* {gl} - {gv} *{visita}* _({detalle})_"
 
             por_dia.setdefault(hora.date(), []).append(linea)
         except (KeyError, IndexError, TypeError, ValueError):
@@ -74,7 +84,7 @@ def _parsear(data):
     return por_dia
 
 
-def obtener_partidos(codigo, desde, hasta):
+def obtener_partidos(codigo, desde, hasta, solo_en_vivo=False):
     """Partidos entre dos fechas (ESPN no acepta rango; se consulta día a día)."""
     por_dia = {}
     dia = desde
@@ -83,10 +93,11 @@ def obtener_partidos(codigo, desde, hasta):
             f"https://site.api.espn.com/apis/site/v2/sports/soccer/{codigo}/scoreboard"
             f"?dates={dia:%Y%m%d}"
         )
-        for fecha, lineas in _parsear(data).items():
+        for fecha, lineas in _parsear(data, solo_en_vivo=solo_en_vivo).items():
             por_dia.setdefault(fecha, []).extend(lineas)
         dia += timedelta(days=1)
-        time.sleep(0.3)
+        if dia <= hasta:
+            time.sleep(0.3)
     return por_dia
 
 
@@ -103,8 +114,21 @@ def obtener_ultimos(codigo):
     return ultimo, por_dia[ultimo]
 
 
-def main():
+def main(solo_en_vivo=False):
     hoy = datetime.now(ZONA_CHILE).date()
+    if solo_en_vivo:
+        salida = []
+        for nombre, codigo in LIGAS:
+            por_dia = obtener_partidos(codigo, hoy, hoy, solo_en_vivo=True)
+            if por_dia:
+                salida.append(f"\n*{nombre}*")
+                salida.extend(por_dia[hoy])
+        if not salida:
+            print("⏳ No hay partidos en vivo en este momento.")
+            return
+        print("🔴 *PARTIDOS EN VIVO*\n" + "\n".join(salida).strip())
+        return
+
     hasta = hoy + timedelta(days=DIAS_BUSQUEDA - 1)
     salida = []
 
@@ -140,4 +164,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Consulta partidos de fútbol chileno.")
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="Muestra solo partidos que están en juego.",
+    )
+    arguments = parser.parse_args()
+    main(solo_en_vivo=arguments.live)

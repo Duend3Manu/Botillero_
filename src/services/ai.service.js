@@ -33,9 +33,17 @@ async function getLocalAIResponse(prompt) {
 async function generateConversationSummary(messages) {
   const transcript = messages
     .slice(-100)
-    .map(({ pushname, body }) => `${pushname}: ${body}`)
+    .map(({ pushname, userId, body }) => {
+      const mention = /^\d+$/.test(String(userId || "")) ? ` @${userId}` : "";
+      return `${pushname || "Usuario"}${mention}: ${body}`;
+    })
     .join("\n");
-  return generate(`Resume esta conversación de WhatsApp en español. Incluye acuerdos, temas y pendientes; no inventes información.\n\n${transcript}`);
+  return generate(`Resume esta conversación de un grupo chileno de WhatsApp. Escribe como un chileno natural y buena onda: puedes usar expresiones como "wena cabros", "po", "la media..." o "carrete" cuando calcen, sin forzar modismos en cada frase. Dale un tono cercano y divertido, como el resumen de un amigo del grupo, y recoge las anécdotas y tallas importantes. Puedes incluir tallas livianas y con cariño, siempre basadas en lo que efectivamente contaron.
+
+Al nombrar a alguien, usa su etiqueta de WhatsApp exacta en formato @número, tal como aparece en la conversación; no reemplaces esa etiqueta por su apodo. No inventes hechos, nombres ni etiquetas. Resume solo lo que se dijo, sin agregar detalles ni humillar a nadie. Sé conciso y redacta en uno o pocos párrafos.
+
+Conversación:
+${transcript}`);
 }
 
 module.exports = { getLocalAIResponse, generateConversationSummary };

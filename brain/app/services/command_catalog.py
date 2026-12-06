@@ -27,6 +27,7 @@ COMMAND_CATALOG: Dict[str, Tuple[str, str, str]] = {
     "id": ("🆔", "", "ID de este chat"),
     "tabla": ("🏆", "", "Tabla de posiciones"),
     "partidos": ("📅", "", "Resumen de la fecha"),
+    "par": ("⚽", "[vivo]", "Partidos próximos o en vivo (sin cuotas)"),
     "prox": ("📆", "", "Próximos partidos"),
     "liga": ("🏆", "", "Partidos Copa de la Liga"),
     "cliga": ("🏆", "", "Grupos Copa de la Liga"),
@@ -51,7 +52,10 @@ COMMAND_CATALOG: Dict[str, Tuple[str, str, str]] = {
 MENU_SECTIONS: List[Tuple[str, List[str]]] = [
     ("⚙️ *SERVICIOS*", ["clima", "valores", "feriados", "far", "metro", "sismos", "sec", "transbank", "ping"]),
     ("🔎 *INFORMACIÓN*", ["noticias", "streaming", "pat", "num", "whois", "nic", "random", "analiza", "id"]),
-    ("⚽ *FÚTBOL*", ["tabla", "partidos", "prox", "liga", "cliga", "clasi", "tclasi"]),
+    (
+        "⚽ *FÚTBOL*",
+        ["tabla", "partidos", "par", "prox", "liga", "cliga", "clasi", "tclasi"],
+    ),
     ("🎉 *ENTRETENIMIENTO*", ["horoscopo", "chino", "chiste", "audios"]),
     ("📋 *GRUPO Y ESTADO*", ["contador", "actividad", "ticket", "caso", "cumpleaños", "recap", "todos"]),
 ]

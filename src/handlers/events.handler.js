@@ -32,7 +32,13 @@ async function handleMessageCreate(client, message) {
 
         // Registrar en el contador (!contador)
         const msgType = message.hasMedia ? (message.type || 'media') : 'chat';
-        messageCounter.recordMessage(groupId, userId, pushname, msgType);
+        messageCounter.recordMessage(
+            groupId,
+            userId,
+            pushname,
+            msgType,
+            messageCounter.isCountableMessage(body, msgType)
+        );
 
         // Guardar en el buffer para el resumen (!recap)
         if (body && body.trim().length > 0 && !/^[!/]/.test(body.trim())) {

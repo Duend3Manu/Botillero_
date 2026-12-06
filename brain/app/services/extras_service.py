@@ -1,6 +1,7 @@
 """Comandos extra migrados a Python: chistes, noticias, patente, teléfono y conteos."""
 
 import asyncio
+import json
 from datetime import datetime
 from pathlib import Path
 import random
@@ -61,24 +62,100 @@ async def get_patente(patente: str) -> str:
     clean = patente.strip().upper()
     if not clean:
         return "Indica una patente. Ej: `!pat ABCD12`"
-    try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get(
-                "https://infoflow.cloud/patlite.php",
-                params={"pat": clean},
-                headers={"User-Agent": "BotilleroBot/2.0"},
-            )
-            resp.raise_for_status()
-            data = resp.json()
-        if isinstance(data, dict) and data:
-            lines = [f"🚘 *Patente {clean}*\n"]
-            for k, v in data.items():
-                if v not in (None, ""):
-                    lines.append(f"• *{k}:* {v}")
-            return "\n".join(lines)
-        return f"😕 No encontré datos para la patente *{clean}*."
-    except Exception:
-        return "😕 No pude consultar la patente en este momento."
+
+    data = None
+    for attempt in range(5):
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                resp = await client.get(
+                    "https://infoflow.cloud/patlite.php",
+                    params={"pat": clean},
+                    headers={"User-Agent": "BotilleroBot/1.0"},
+                )
+                resp.raise_for_status()
+                response_data = resp.json()
+            if response_data and len(json.dumps(response_data, ensure_ascii=False)) > 10:
+                data = response_data
+                break
+        except (httpx.HTTPError, ValueError):
+            pass
+
+        if attempt < 4:
+            await asyncio.sleep(0.5)
+
+    if data is None:
+        return (
+            "😕 Lo siento, el sistema está con alta demanda y no pude obtener "
+            "los datos de la patente.\nPor favor, intenta nuevamente en unos minutos."
+        )
+
+    info = data.get("info") if isinstance(data, dict) else None
+    vehicle = info.get("Respuesta") if isinstance(info, dict) else None
+    if not (
+        isinstance(data, dict)
+        and data.get("valido") is True
+        and isinstance(vehicle, dict)
+    ):
+        api_message = ""
+        if isinstance(data, dict):
+            api_message = data.get("mensaje") or data.get("message") or ""
+        detail = f"\n_Detalle: {api_message}_" if api_message else ""
+        return (
+            "🚨 *Patente inválida o no encontrada*\n\n"
+            f"La patente *{clean}* no fue encontrada en el sistema.{detail}\n\n"
+            "🏍️ Si es una moto, agrega un '0' después de las letras. "
+            "Ejemplo: `AB0123`.\n"
+            "🚗 Para vehículos, la patente debe tener 6 caracteres "
+            "(letras y números). Ejemplo: `ABC123`."
+        )
+
+    def format_value(value: object, fallback: str = "No disponible") -> str:
+        return str(value).strip() if value and str(value).strip() else fallback
+
+    owner_name = " ".join(str(vehicle.get("name") or "").split())
+    identifier = ""
+    if vehicle.get("numberOfIdentification") and vehicle.get("verifierDigit"):
+        identifier = (
+            f"{vehicle['numberOfIdentification']}-{vehicle['verifierDigit']}"
+        )
+
+    message = (
+        "🚗 *Información de la Patente*\n"
+        f"🔍 *Patente:* {format_value(vehicle.get('plate'), clean)}\n"
+        f"🚙 *Marca:* {format_value(vehicle.get('brand'))}\n"
+        f"🔧 *Modelo:* {format_value(vehicle.get('model'))}\n"
+        f"📅 *Año:* {format_value(vehicle.get('year'))}\n"
+        f"🎨 *Color:* {format_value(vehicle.get('color'))}\n"
+        f"🔩 *Nro. Motor:* {format_value(vehicle.get('engine'))}\n"
+        f"🔖 *Chassis:* {format_value(vehicle.get('chassis'))}\n"
+        f"🔧 *Tipo:* {format_value(vehicle.get('typeDescription'))}\n"
+        f"👤 *Nombre:* {format_value(owner_name)}\n"
+        f"🪪 *RUT:* {format_value(identifier)}\n"
+        f"📍 *Dirección:* {format_value(vehicle.get('DIRECCION'))}"
+    )
+
+    if vehicle.get("PRT_FECHA"):
+        message += (
+            "\n\n🛠️ *Revisión Técnica (PRT)*\n"
+            f"📅 *Fecha PRT:* {format_value(vehicle.get('PRT_FECHA'))}\n"
+            f"🏢 *Planta:* {format_value(vehicle.get('PRT_PLANTA'))}\n"
+            f"⛽ *Combustible:* {format_value(vehicle.get('PRT_COMBUSTIBLE'))}\n"
+            f"🛣️ *Kilometraje:* {format_value(vehicle.get('PRT_KILOMETRO'))}\n"
+            f"📋 *Servicio:* {format_value(vehicle.get('PRT_SERVICIO'))}"
+        )
+
+    theft_info = vehicle.get("ROBO_IG")
+    if isinstance(theft_info, dict) and theft_info.get("tiene_activa"):
+        message += "\n\n🚨 *ALERTA: VEHÍCULO CON ENCARGO POR ROBO* 🚨"
+        publications = theft_info.get("publicaciones")
+        if isinstance(publications, list) and publications:
+            first_publication = publications[0]
+            if isinstance(first_publication, dict) and first_publication.get("url"):
+                message += f"\n🔗 *Fuente:* {first_publication['url']}"
+    elif isinstance(theft_info, dict) and theft_info.get("ok"):
+        message += "\n\n✅ *Sin encargo por robo en redes sociales*"
+
+    return message
 
 
 async def get_phone_info(phone: str) -> str:

@@ -17,6 +17,7 @@ from app.services.script_runner import ScriptResult
 
 def test_parse_command_handles_aliases_and_phrases() -> None:
     assert parse_command("!ligatabla") == ("tabla", "")
+    assert parse_command("!par vivo") == ("par", "vivo")
     assert parse_command("/whois google.cl") == ("whois", "google.cl")
     assert parse_command("oe revisa el !metro ahora")[0] == "metro"
     assert parse_command("hola sin comando") is None
@@ -37,12 +38,41 @@ async def test_route_command_validates_missing_args() -> None:
 
 
 @pytest.mark.anyio
+async def test_sec_alias_selects_region_or_national_report() -> None:
+    with patch.object(
+        command_router.utility_service, "get_sec", new=AsyncMock(return_value="SEC OK")
+    ) as mock_sec:
+        assert await route_command("!sec") == "SEC OK"
+        mock_sec.assert_awaited_once_with(None)
+
+        mock_sec.reset_mock()
+        assert await route_command("!secrm") == "SEC OK"
+        mock_sec.assert_awaited_once_with("Metropolitana")
+
+
+@pytest.mark.anyio
 async def test_route_command_executes_mapped_script() -> None:
     fake_result = ScriptResult(code=0, stdout="🚇 Metro operativo", stderr="", duration_ms=50)
     with patch("app.services.script_runner.run_script", new=AsyncMock(return_value=fake_result)) as mock_run:
         reply = await route_command("!metro")
         assert reply == "🚇 Metro operativo"
         mock_run.assert_awaited_once_with("metro.py", [], timeout_seconds=30)
+
+
+@pytest.mark.anyio
+async def test_par_uses_espn_for_fixtures_and_live_matches() -> None:
+    fake_result = ScriptResult(code=0, stdout="Partidos ESPN", stderr="", duration_ms=50)
+    for text, args in (("!par", []), ("!par vivo", ["--live"])):
+        with patch(
+            "app.services.script_runner.run_script",
+            new=AsyncMock(return_value=fake_result),
+        ) as mock_run:
+            assert await route_command(text) == "Partidos ESPN"
+            mock_run.assert_awaited_once_with(
+                "partidos.py", args, timeout_seconds=30
+            )
+
+    assert "Usa `!par`" in await route_command("!par mañana")
 
 
 @pytest.mark.anyio
@@ -53,6 +83,12 @@ async def test_route_command_dispatches_football_scripts() -> None:
         "!cliga": ("cliga.py", "🏆 *Grupos Copa de la Liga*"),
         "!liga": ("liga.py", "🏆 *Copa de la Liga*"),
     }
+    mapping.update(
+        {
+            "!tabla": ("table.py", "🏆 LIGA DE PRIMERA"),
+            "!prox": ("redgol_partidos.py", "🏆 *LIGA DE PRIMERA"),
+        }
+    )
     for text, (script_name, sample) in mapping.items():
         fake_result = ScriptResult(code=0, stdout=sample, stderr="", duration_ms=50)
         with patch(
@@ -67,12 +103,13 @@ def test_menu_lists_all_categories() -> None:
     menu = build_menu()
     for section in ["SERVICIOS", "INFORMACIÓN", "FÚTBOL", "ENTRETENIMIENTO", "GRUPO Y ESTADO"]:
         assert section in menu
-    for cmd in ["!tclasi", "!liga", "!actividad", "!ayuda"]:
+    for cmd in ["!tclasi", "!liga", "!par", "!actividad", "!ayuda"]:
         assert cmd in menu
 
 
 def test_command_help_returns_description() -> None:
     assert "Tabla de clasificatorias" in command_help("tclasi")
+    assert "Partidos próximos o en vivo" in command_help("par")
     assert command_help("comando-inexistente") is None
 
 
@@ -179,6 +216,7 @@ async def test_once_mention_returns_the_legacy_style_reaction() -> None:
     result = await route_command_full("once")
 
     assert result is not None
+    assert result.reply_text == "Chupalo entonces! 😄"
     assert result.reply_text == ONCE_MENTION_RESPONSE
     assert result.reaction == "😂"
 

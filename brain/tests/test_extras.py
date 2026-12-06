@@ -20,16 +20,56 @@ async def test_id_and_pat_commands() -> None:
     assert "12345@g.us" in id_reply
 
     mock_resp = MagicMock()
-    mock_resp.json.return_value = {"marca": "SUZUKI", "modelo": "SWIFT"}
+    mock_resp.json.return_value = {
+        "valido": True,
+        "info": {
+            "Respuesta": {
+                "plate": "ABCD12",
+                "brand": "SUZUKI",
+                "model": "SWIFT",
+                "year": 2020,
+                "ROBO_IG": {"ok": True},
+            }
+        },
+    }
     mock_resp.raise_for_status.return_value = None
 
     mock_client = AsyncMock()
     mock_client.__aenter__.return_value.get.return_value = mock_resp
 
     with patch("httpx.AsyncClient", return_value=mock_client):
-        res = await route_command_full("!pat ABCD12")
+        res = await route_command_full("!pat abcd12")
         assert res is not None
-        assert "SUZUKI" in res.reply_text
+        assert "*Marca:* SUZUKI" in res.reply_text
+        assert "*Modelo:* SWIFT" in res.reply_text
+        assert "Sin encargo por robo en redes sociales" in res.reply_text
+        mock_client.__aenter__.return_value.get.assert_awaited_once_with(
+            "https://infoflow.cloud/patlite.php",
+            params={"pat": "ABCD12"},
+            headers={"User-Agent": "BotilleroBot/1.0"},
+        )
+
+
+@pytest.mark.anyio
+async def test_pat_retries_api_failures() -> None:
+    mock_resp = MagicMock()
+    mock_resp.raise_for_status.side_effect = extras_service.httpx.HTTPError(
+        "service unavailable"
+    )
+    mock_client = AsyncMock()
+    mock_client.__aenter__.return_value.get.return_value = mock_resp
+
+    with (
+        patch("httpx.AsyncClient", return_value=mock_client),
+        patch(
+            "app.services.extras_service.asyncio.sleep", new_callable=AsyncMock
+        ) as sleep,
+    ):
+        reply = await extras_service.get_patente("ABCD12")
+
+    assert "alta demanda" in reply
+    assert mock_client.__aenter__.return_value.get.await_count == 5
+    assert sleep.await_count == 4
 
 
 @pytest.mark.anyio

@@ -234,7 +234,9 @@ async function handleRecap(message) {
         await message.react('✅');
         
         // Reconstruir los JIDs correctos (numero@c.us) para que las menciones funcionen
-        const uniqueUserIds = [...new Set(messages.map(m => `${m.userId}@c.us`).filter(Boolean))];
+        const uniqueUserIds = [...new Set(messages
+            .map(m => /^\d+$/.test(String(m.userId || '')) ? `${m.userId}@c.us` : null)
+            .filter(Boolean))];
         
         const recapMessage = `📝 *Resumen de los últimos ${messages.length} mensajes:*\n\n${summary}\n\n_Generado por Gemini 2.5 Flash_`;
         

@@ -108,7 +108,7 @@ async function generateWhatsAppMessage(regionFilter = null, highImpactThreshold 
     return generateMessageFromData(data, regionFilter, highImpactThreshold);
 }
 
-function generateMessageFromData(data, regionFilter, highImpactThreshold) {
+function generateMessageFromData(data, regionFilter = null, highImpactThreshold = 1000) {
     if (!Array.isArray(data) || data.length === 0) {
         return '⚡ No hay datos de cortes disponibles en este momento.';
     }
@@ -136,26 +136,29 @@ function generateMessageFromData(data, regionFilter, highImpactThreshold) {
     });
 
     const reportTime = new Date().toLocaleString('es-CL', { timeZone: 'America/Santiago' });
-    let message = `${watermark}💡🇨🇱 *Clientes Sin Suministro Eléctrico*\nTotal Nacional: *${totalAffected.toLocaleString('es-CL')}* afectados.\n_${reportTime}_\n\n`;
+    let message = `${watermark}⚡🇨🇱 *CORTES DE ENERGÍA — REPORTE NACIONAL*\n👥 Clientes afectados: *${totalAffected.toLocaleString('es-CL')}*\n_${reportTime}_\n\n`;
 
     if (regionFilter && regionData[Object.keys(regionData)[0]]) {
         const regionName = Object.keys(regionData)[0];
-        message = `${watermark}💡 *Detalle para la Región ${regionName}*\nTotal Regional: *${regionData[regionName].total_clients.toLocaleString('es-CL')}* afectados.\n\n`;
+        const regionalTotal = regionData[regionName].total_clients;
+        const totalIcon = regionalTotal > highImpactThreshold ? '🚨' : '👥';
+        message = `${watermark}⚡ *CORTES DE ENERGÍA — REGIÓN ${regionName.toUpperCase()}*\n${totalIcon} Total regional: *${regionalTotal.toLocaleString('es-CL')}* clientes afectados.\n\n🏘️ *Detalle por comuna:*\n`;
         const comunas = Object.entries(regionData[regionName].comunas).sort((a, b) => b[1] - a[1]);
         
         comunas.forEach(([comuna, clients]) => {
-            message += `- *${comuna}:* ${clients.toLocaleString('es-CL')} clientes\n`;
+            const emoji = clients > highImpactThreshold ? '🚨' : '⚡';
+            message += `${emoji} *${comuna}:* ${clients.toLocaleString('es-CL')} clientes afectados\n`;
         });
 
     } else if (!regionFilter) {
         const sortedRegions = Object.entries(regionData).sort((a, b) => b[1].total_clients - a[1].total_clients);
-        message += "📍 *Detalle por Región:*\n";
+        message += "📍 *Detalle por región:*\n";
         sortedRegions.forEach(([region, details]) => {
-            const emoji = details.total_clients > highImpactThreshold ? '⚠️ ' : '';
-            message += `- ${emoji}*${region}:* ${details.total_clients.toLocaleString('es-CL')} clientes\n`;
+            const emoji = details.total_clients > highImpactThreshold ? '🚨' : '⚡';
+            message += `${emoji} *${region}:* ${details.total_clients.toLocaleString('es-CL')} clientes afectados\n`;
         });
     } else {
-        return `No se encontraron datos para la región especificada: *${regionFilter}*.`;
+        return `ℹ️ No se encontraron cortes reportados para la región *${regionFilter}*.`;
     }
     
     return message.trim();

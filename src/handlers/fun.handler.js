@@ -470,14 +470,10 @@ async function createVoiceMedia(audioPath) {
 }
 
 function handleAudioList() {
-    const lines = [];
-    const cmds = soundList;
-    for (let i = 0; i < cmds.length; i += 2) {
-        const left = `${soundMap[cmds[i]].reaction} \`!${cmds[i]}\``;
-        const right = cmds[i + 1] ? `${soundMap[cmds[i + 1]].reaction} \`!${cmds[i + 1]}\`` : '';
-        lines.push(right ? `${left.padEnd(22)}${right}` : left);
-    }
-    return `🎵 *Audios disponibles (${cmds.length}):*\n\n${lines.join('\n')}`;
+    const lines = [...soundList]
+        .sort()
+        .map(command => `${soundMap[command].reaction} \`!${command}\``);
+    return `🎵 *Audios disponibles (${soundList.length}):*\n\n${lines.join('\n')}`;
 }
 
 async function handleSound(client, message, command) {
@@ -675,7 +671,7 @@ async function handleBotMention(client, message) {
 }
 
 async function handleOnce(client, message) {
-    await reactAndReplyWithMention(message, 'Chupalo entonces', '😂', ' ');
+    await message.reply('Chupalo entonces! 😄');
 }
 
 async function handleUrlAnalysis(client, message) {

@@ -108,7 +108,7 @@ def _next_bot_mention_response() -> str:
 
 
 ONCE_MENTION_RE = re.compile(r"\b(once|onse|11)\b", re.IGNORECASE)
-ONCE_MENTION_RESPONSE = "¡Once, Chuaplo entonces! 😄"
+ONCE_MENTION_RESPONSE = "Chupalo entonces! 😄"
 
 ALIASES: Dict[str, str] = {
     "ligatabla": "tabla",
@@ -386,6 +386,16 @@ async def route_command(
 
     if command == "kast":
         return await extras_service.get_kast()
+
+    if command == "par":
+        if args and args.lower() not in {"vivo", "live"}:
+            return "Usa `!par` para próximos partidos o `!par vivo` para ver los que están en juego."
+        script_args = ["--live"] if args.lower() in {"vivo", "live"} else []
+        return await _run_and_format(
+            "partidos.py",
+            script_args,
+            "⚠️ No pude consultar los partidos en este momento.",
+        )
 
     if command in SIMPLE_SCRIPT_MAP:
         script_name, fixed_args = SIMPLE_SCRIPT_MAP[command]
